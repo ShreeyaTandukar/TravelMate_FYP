@@ -28,17 +28,6 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
   // Trip planning questions
   final List<Map<String, dynamic>> questions = [
 
-    {
-      'question': 'Where would you like to travel?',
-      'description': 'Choose the destination you are interested in.',
-      'options': [
-        'Kathmandu',
-        'Pokhara',
-        'Chitwan',
-        'Mustang',
-        'Not decided yet',
-      ],
-    },
 
     {
       'question': 'What type of experience do you prefer?',
@@ -87,6 +76,17 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
         'Group tour',
       ],
     },
+    {
+    'question': 'Which season would you prefer to travel?',
+    'description': 'Choose the season you would love to explore Nepal.',
+    'options': [
+      'Spring (Mar – May)',
+      'Summer / Monsoon (Jun – Aug)',
+      'Autumn (Sep – Nov)',
+      'Winter (Dec – Feb)',
+      'No preference',
+    ],
+  },
   ];
 
   // Move to the next question
