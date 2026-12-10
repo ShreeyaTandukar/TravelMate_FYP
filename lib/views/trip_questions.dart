@@ -6,6 +6,7 @@ import '../components/common/app_colors.dart';
 import '../components/common/primary_button.dart';
 import '../components/questionnaire/questions_progres.dart';
 import '../components/questionnaire/questions.dart';
+import 'explore.dart';
 
 class TripQuestionnaire extends StatefulWidget {
   const TripQuestionnaire({super.key});
@@ -116,12 +117,21 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
             actions: [
               TextButton(
                 onPressed: () {
+                  // Close the dialog
                   Navigator.pop(context);
+
+                  // Navigate to Explore page
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const Explore(),
+                    ),
+                  );
                 },
                 child: const Text('OK'),
               ),
             ],
-          );
+                      );
         },
       );
     }

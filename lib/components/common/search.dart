@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-class SearchBar extends StatelessWidget {
+class SearchBars extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  const SearchBar({
+  const SearchBars({
     super.key,
     required this.controller,
     required this.onChanged,
