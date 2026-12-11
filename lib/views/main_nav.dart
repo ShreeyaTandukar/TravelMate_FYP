@@ -2,18 +2,17 @@
 import 'package:flutter/material.dart';
 
 import '../components/navigation/bottom_nav_bar.dart';
-// Import your screens
+
 import 'home/home_screen.dart';
 import 'explore.dart';
 
-// We will add these screens when they are ready.
-// import 'ai/ai_screen.dart';
-// import 'compare/compare_screen.dart';
-// import 'community/community_screen.dart';
-
 class MainNavigation extends StatefulWidget {
   final int initialIndex;
-  const MainNavigation({super.key, this.initialIndex=1,});
+
+  const MainNavigation({
+    super.key,
+    this.initialIndex = 1,
+  });
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
@@ -21,35 +20,48 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
 
-  late int currentIndex ;
+  late int currentIndex;
+
+  // Used to restart Home animation
+  int homeKey = 0;
 
   @override
   void initState() {
     super.initState();
     currentIndex = widget.initialIndex;
   }
-   late final List<Widget> pages = [
-    const Home(),
+
+  late final List<Widget> pages = [
+    Home(key: ValueKey(homeKey)),
     const Explore(),
-    //const AIAssistant(),
-    //const Compare(),
-    //const Community(),
   ];
 
-   @override
+  void changePage(int index) {
+    if (index == currentIndex) return;
+
+    setState(() {
+
+      // Recreate Home when returning to it
+      if (index == 0) {
+        homeKey++;
+        pages[0] = Home(key: ValueKey(homeKey));
+      }
+
+      currentIndex = index;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: currentIndex,
         children: pages,
       ),
+
       bottomNavigationBar: NavBar(
         current: currentIndex,
-        onTap: (index) {
-          setState(() {
-            currentIndex = index;
-          });
-        },
+        onTap: changePage,
       ),
     );
   }
