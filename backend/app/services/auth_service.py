@@ -8,7 +8,7 @@ from ..security import (
     verifypassword,
     create_token
 )
-
+from datetime import datetime, timedelta,timezone
 
 # CUSTOMER REGISTRATION
 def register(data: Register, db: Session):
@@ -40,6 +40,7 @@ def register(data: Register, db: Session):
     return new_user
 
 
+
 # USER LOGIN
 def login_user(data: Login, db: Session):
 
@@ -48,20 +49,65 @@ def login_user(data: Login, db: Session):
         User.email == data.email
     ).first()
 
-    # Check email and password
-    if not user or not verifypassword(
+    # Check whether email exists
+    if not user:
+        return None
+
+    # Get current time (UTC, stored as naive datetime)
+    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    # CHECK ACCOUNT LOCK
+    if user.locked_until:
+
+        if user.locked_until > current_time:
+            return {
+                "error": "account_locked",
+                "locked_until": user.locked_until.isoformat()
+            }
+
+        else:
+            # Lock period has expired
+            user.failed_login_attempts = 0
+            user.locked_until = None
+            db.commit()
+
+    # CHECK PASSWORD
+    if not verifypassword(
         data.password,
         user.password_hash
     ):
+
+        # Increase failed attempts
+        user.failed_login_attempts += 1
+
+        # Lock after 5 incorrect attempts
+        if user.failed_login_attempts >= 5:
+
+            user.locked_until = current_time + timedelta(minutes=15)
+
+            db.commit()
+
+            return {
+                "error": "account_locked",
+                "locked_until": user.locked_until.isoformat()
+            }
+
+        db.commit()
+
         return None
 
-    # Check account approval status if the model has this field
-    if hasattr(user, "account_status"):
-        if user.account_status == "pending":
-            return {"error": "pending_approval"}
+    # CHECK ACCOUNT APPROVAL STATUS
+    if user.account_status == "pending":
+        return {"error": "pending_approval"}
 
-        if user.account_status == "rejected":
-            return {"error": "registration_rejected"}
+    if user.account_status == "rejected":
+        return {"error": "registration_rejected"}
+
+    # SUCCESSFUL LOGIN: Reset failed attempts
+    user.failed_login_attempts = 0
+    user.locked_until = None
+
+    db.commit()
 
     # Generate JWT token
     access_token = create_token(user.id)
@@ -70,6 +116,7 @@ def login_user(data: Login, db: Session):
         "access_token": access_token,
         "token_type": "bearer"
     }
+
 
 
 # ADMIN REGISTRATION REQUEST

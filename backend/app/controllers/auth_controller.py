@@ -40,4 +40,9 @@ def login_controller(data: Login, db: Session):
             status_code=403,
             detail= "Your registration was rejected"
         )
+    if result.get("error") == "account_locked":
+        raise HTTPException(
+            status_code=423,
+            detail= "Too many incorrect attempts. Your account is temporarily locked for 15 minutes."
+        )
     return result
