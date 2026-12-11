@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import '../../components/common/app_colors.dart';
+import '../../components/home/home_header.dart';
+
+class Home extends StatelessWidget {
+  const Home({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F3E9),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 19,
+            vertical: 12,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              //header
+              const Header(),
+              const SizedBox(height: 25),
+            ],
+          )
+        ))
+    );
+  }
+}

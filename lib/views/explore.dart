@@ -5,6 +5,7 @@ import '../components/common/app_colors.dart';
 import '../components/common/search.dart';
 import '../components/cards/destination_cards.dart';
 import '../data/destination_data.dart';
+import '../components/home/home_header.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -51,6 +52,8 @@ class _ExploreState extends State<Explore> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              const Header(),
+              const SizedBox(height: 25),
               //Heading
               Text(
                 'Explore Nepal',

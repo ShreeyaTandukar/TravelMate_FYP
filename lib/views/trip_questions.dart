@@ -1,12 +1,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:travelmate/views/main_nav.dart';
 
 import '../components/common/app_colors.dart';
 import '../components/common/primary_button.dart';
 import '../components/questionnaire/questions_progres.dart';
 import '../components/questionnaire/questions.dart';
 import 'explore.dart';
+import 'main_nav.dart';
 
 class TripQuestionnaire extends StatefulWidget {
   const TripQuestionnaire({super.key});
@@ -124,7 +126,9 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
                   Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const Explore(),
+                      builder: (context) => const MainNavigation(
+                        initialIndex: 1,
+                      ),
                     ),
                   );
                 },
