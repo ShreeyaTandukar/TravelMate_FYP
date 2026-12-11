@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/common/app_colors.dart';
 import '../../components/home/home_header.dart';
+import '../../components/home/trip_banner.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -21,6 +22,10 @@ class Home extends StatelessWidget {
               //header
               const Header(),
               const SizedBox(height: 25),
+              //plan a new trip banner
+              TripBanner(onTap: () {
+                
+              })
             ],
           )
         ))
