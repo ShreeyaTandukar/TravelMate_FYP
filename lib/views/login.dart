@@ -10,6 +10,7 @@ import '../utils/app_text_styles.dart';
 import '../components/common/primary_button.dart';
 
 import 'customer_choice.dart';
+import '../services/auth_service.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -25,6 +26,9 @@ class _LoginState extends State<Login>
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
   final nameController = TextEditingController();
+  final confirmPasswordController = TextEditingController();
+  final AuthService authService = AuthService();
+  bool isLoading = false;
 
   // Screen states
   bool isLogin = true;
@@ -68,27 +72,88 @@ class _LoginState extends State<Login>
     emailController.dispose();
     passwordController.dispose();
     nameController.dispose();
+    confirmPasswordController.dispose();
     super.dispose();
   }
 
   // Login and registration button
-  void submitForm() {
-    if (isLogin) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const CustomerChoice(),
-        ),
-      );
-    } else {
+  Future<void> submitForm() async{
+
+    //validation
+    if(emailController.text.trim().isEmpty ||passwordController.text.isEmpty){
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text(
-            'Customer registration will be connected later.',
-          ),
-          backgroundColor: AppColors.primary,
+        const SnackBar(
+          content: Text('Please enter your email and password'),
         ),
       );
+      return;
+    }
+    if(!isLogin){
+      if(nameController.text.trim().isEmpty){
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Please enter your full name."),),
+        );
+        return;
+      }
+      if(passwordController.text != confirmPasswordController.text){
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Password do not match.'),),
+        );
+        return;
+      }
+    }
+    setState(() {
+      isLoading = true;
+    });
+    try {
+      if(isLogin){
+        final logged = await authService.login(
+          email: emailController.text.trim(),
+          password: passwordController.text,
+          );
+          if(!mounted) return;
+
+          //navigation after sucessful login
+          Navigator.pushReplacement(context,
+          MaterialPageRoute(builder: (context) => const CustomerChoice(),),);
+      } else{
+        final logged = await authService.register(
+          fullName:nameController.text.trim(),
+          email: emailController.text.trim(), 
+          password: passwordController.text, 
+          confirmPassword: confirmPasswordController.text,);
+          if(!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                logged['message'] ?? 'Registration successful!',
+            ),
+              backgroundColor: AppColors.primary,
+
+            )
+          );
+          //Switch to login after successful registration
+          setState((){
+            isLogin = true;
+            passwordController.clear();
+            confirmPasswordController.clear();
+          });
+      }
+    } catch(e){
+      if(!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(
+          e.toString().replaceFirst('Exception:', ''),
+        ),
+        backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }finally {
+      if(mounted){
+        setState(() {
+          isLoading = false;
+        });
+      }
     }
   }
 
@@ -347,7 +412,8 @@ class _LoginState extends State<Login>
 
                                 const SizedBox(height: 8),
 
-                                const CustomTextField(
+                                CustomTextField(
+                                  controller: confirmPasswordController,
                                   hintText: 'Confirm your password',
                                   prefixIcon: Icons.lock_outline,
                                   obscureText: true,
@@ -358,11 +424,13 @@ class _LoginState extends State<Login>
 
                               // Main action button
                               PrimaryButton(
-                                text: isLogin
-                                    ? 'Log In to TravelMate'
-                                    : 'Create My Account',
+                                text: isLoading
+                                    ? 'Please wait...'
+                                    : isLogin
+                                      ? 'Log In to TravelMate'
+                                      : 'Create My Account',
                                 icon: Icons.explore_outlined,
-                                onPressed: submitForm,
+                                onPressed:isLoading? null : submitForm,
                               ),
                               const SizedBox(height: 15),
 

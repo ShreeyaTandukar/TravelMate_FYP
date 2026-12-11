@@ -15,7 +15,12 @@ def register_controller(data: Register, db: Session):
         )
     return {
         "message" : "Registration successful!",
-        "user": user
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "email": user.email,
+            "role": user.role
+        }
     }
 #Customer login controller
 def login_controller(data: Login, db: Session):
