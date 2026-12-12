@@ -24,7 +24,7 @@ class Cards extends StatelessWidget{
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        height: 145,
+        height: 135,
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: backgroundColor,

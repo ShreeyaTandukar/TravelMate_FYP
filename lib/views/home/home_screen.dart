@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../components/common/app_colors.dart';
 import '../../components/home/home_header.dart';
 import '../../components/home/trip_banner.dart';
+import '../../components/home/ai_assistant_section.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -25,7 +26,10 @@ class Home extends StatelessWidget {
               //plan a new trip banner
               TripBanner(onTap: () {
                 
-              })
+              }),
+              const SizedBox(height: 28),
+              //AI Assistant section
+              const AISection(),
             ],
           )
         ))
