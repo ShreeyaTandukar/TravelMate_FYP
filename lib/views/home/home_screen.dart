@@ -1,4 +1,6 @@
+
 import 'package:flutter/material.dart';
+
 import '../../components/common/app_colors.dart';
 import '../../components/home/home_header.dart';
 import '../../components/home/trip_banner.dart';
@@ -14,42 +16,71 @@ class Home extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3E9),
+
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 19,
-            vertical: 12,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              //header
-              const Header(),
-              const SizedBox(height: 25),
-              //plan a new trip banner
-              TripBanner(onTap: () {
-                
-              }),
-              const SizedBox(height: 28),
-              //AI Assistant section
-              const AISection(),
-              const SizedBox(height: 28),
-              const ExploreSection(),
-              const SizedBox(height: 28),
-              CompareBanner(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Compare destinations coming soon!'),
-                    ),
-                  );
-                },
+        child: Column(
+          children: [
+
+            // FIXED HEADER
+            const Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: 19,
+                vertical: 12,
               ),
-              const SizedBox(height: 28),
-              CommunitySection(),
-            ],
-          )
-        ))
+              child: Header(),
+            ),
+
+            // SCROLLABLE HOME CONTENT
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 19,
+                  vertical: 12,
+                ),
+
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+
+                    // Plan a New Trip Banner
+                    TripBanner(
+                      onTap: () {
+                        // Connect Plan Trip navigation here
+                      },
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // AI Travel Assistant
+                    const AISection(),
+
+                    const SizedBox(height: 25),
+
+                    // Explore Nepal
+                    const ExploreSection(),
+
+                    const SizedBox(height: 25),
+
+                    // Compare Destinations
+                    CompareBanner(
+                      onTap: () {
+                        // Connect Compare navigation here
+                      },
+                    ),
+
+                    const SizedBox(height: 25),
+
+                    // Community Highlights
+                    const CommunitySection(),
+
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
