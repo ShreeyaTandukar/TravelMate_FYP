@@ -4,6 +4,7 @@ import '../../components/home/home_header.dart';
 import '../../components/home/trip_banner.dart';
 import '../../components/home/ai_assistant_section.dart';
 import '../../components/home/explore_section.dart';
+import '../../components/home/compare_banner.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -33,6 +34,16 @@ class Home extends StatelessWidget {
               const AISection(),
               const SizedBox(height: 28),
               const ExploreSection(),
+              const SizedBox(height: 28),
+              CompareBanner(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Compare destinations coming soon!'),
+                    ),
+                  );
+                },
+              )
 
             ],
           )
