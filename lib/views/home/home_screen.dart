@@ -5,6 +5,7 @@ import '../../components/home/trip_banner.dart';
 import '../../components/home/ai_assistant_section.dart';
 import '../../components/home/explore_section.dart';
 import '../../components/home/compare_banner.dart';
+import '../../components/home/community_section.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -43,8 +44,9 @@ class Home extends StatelessWidget {
                     ),
                   );
                 },
-              )
-
+              ),
+              const SizedBox(height: 28),
+              CommunitySection(),
             ],
           )
         ))

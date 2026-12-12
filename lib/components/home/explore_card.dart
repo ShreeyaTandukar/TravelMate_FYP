@@ -2,11 +2,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../common/app_colors.dart';
+
 class ExploreCard extends StatelessWidget {
   final String name;
   final String location;
   final String image;
   final VoidCallback onTap;
+  final String? likes;
 
   const ExploreCard({
     super.key,
@@ -14,6 +17,7 @@ class ExploreCard extends StatelessWidget {
     required this.location,
     required this.image,
     required this.onTap,
+    this.likes,
   });
 
   @override
@@ -28,9 +32,9 @@ class ExploreCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.10),
-              blurRadius: 5,
-              offset: const Offset(0, 2),
+              color: Colors.black.withValues(alpha: 0.08),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -39,8 +43,6 @@ class ExploreCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-
-              // Destination image
               Image.asset(
                 image,
                 fit: BoxFit.cover,
@@ -54,7 +56,6 @@ class ExploreCard extends StatelessWidget {
                 },
               ),
 
-              // Dark gradient at bottom
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -64,40 +65,69 @@ class ExploreCard extends StatelessWidget {
                       Colors.transparent,
                       Colors.black54,
                     ],
-                    stops: [0.4, 1.0],
                   ),
                 ),
               ),
 
-              // Destination name and location icon
               Positioned(
-                left: 8,
-                right: 5,
-                bottom: 7,
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.location_on,
-                      size: 14,
-                      color: Colors.white,
-                    ),
-
-                    const SizedBox(width: 3),
-
-                    Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                left: 7,
+                right: 7,
+                bottom: 6,
+                child: likes == null
+                    ? Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Align(
+                        alignment: Alignment.bottomRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.65),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.favorite,
+                                color: Colors.white,
+                                size: 11,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                likes!,
+                                style: GoogleFonts.inter(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),

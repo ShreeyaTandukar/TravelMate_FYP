@@ -217,7 +217,7 @@ class _ExploreSectionState extends State<ExploreSection>
 
         // Destination cards
         SizedBox(
-          height: 190,
+          height: 90,
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
