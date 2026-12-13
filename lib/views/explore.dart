@@ -1,10 +1,12 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../components/common/app_colors.dart';
 import '../components/common/search.dart';
 import '../components/cards/destination_cards.dart';
-import '../data/destination_data.dart';
+import '../data/explore_destination.dart';
+import '../models/destination_model.dart';
 import '../components/home/home_header.dart';
 
 class Explore extends StatefulWidget {
@@ -13,35 +15,179 @@ class Explore extends StatefulWidget {
   @override
   State<Explore> createState() => _ExploreState();
 }
+
 class _ExploreState extends State<Explore> {
-  final TextEditingController searchController = TextEditingController();
+
+  final TextEditingController searchController =
+      TextEditingController();
+
   String selectedRegion = 'All Nepal';
   String searchQuery = '';
 
-  final List<String> regions =[
+  final List<String> regions = [
     "All Nepal",
     "Mountains",
     "Hills",
     "Terai",
   ];
+
+  // Get selected destinations for comparison
+  List<Destination> get selectedDestinations {
+    return destination
+        .where((destination) =>
+            destination.isSelectedForComparison)
+        .toList();
+  }
+
   @override
   void dispose() {
     searchController.dispose();
     super.dispose();
   }
-  List<Destination> get filteredDestination {
-    return destination.where((destination){
-      final matchesRegion = selectedRegion == 'All Nepal' ||
-      destination.region == selectedRegion;
 
-      final matcheSearch = destination.name.toLowerCase().contains(searchQuery.toLowerCase());
-      return matchesRegion && matcheSearch; 
-    }) .toList();
+  // Filter destinations by region and search
+  List<Destination> get filteredDestination {
+    return destination.where((destination) {
+
+      final matchesRegion =
+          selectedRegion == 'All Nepal' ||
+          destination.region == selectedRegion;
+
+      final matchesSearch = destination.name
+          .toLowerCase()
+          .contains(searchQuery.toLowerCase());
+
+      return matchesRegion && matchesSearch;
+
+    }).toList();
   }
+
+  // Toggle destination comparison selection
+  void toggleComparison(Destination destination) {
+
+    setState(() {
+
+      if (destination.isSelectedForComparison) {
+        destination.isSelectedForComparison = false;
+      } else {
+
+        if (selectedDestinations.length >= 3) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'You can compare up to 3 destinations at a time.',
+              ),
+            ),
+          );
+          return;
+        }
+
+        destination.isSelectedForComparison = true;
+      }
+
+    });
+  }
+
+  // Floating comparison bar
+  Widget _buildCompareBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 20,
+        vertical: 14,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 15,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Row(
+          children: [
+
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  Text(
+                    '${selectedDestinations.length} destinations selected',
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+
+                  Text(
+                    'Ready to compare your destinations?',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            ElevatedButton(
+              onPressed: () {
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Compare page will be connected next!',
+                    ),
+                  ),
+                );
+
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 13,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Compare Now'),
+                  SizedBox(width: 6),
+                  Icon(
+                    Icons.arrow_forward,
+                    size: 16,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
       backgroundColor: AppColors.background,
+
+      // Show comparison bar only when destinations are selected
+      bottomNavigationBar:
+          selectedDestinations.isNotEmpty
+              ? _buildCompareBar()
+              : null,
 
       body: SafeArea(
         child: SingleChildScrollView(
@@ -52,9 +198,12 @@ class _ExploreState extends State<Explore> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
               const Header(),
+
               const SizedBox(height: 25),
-              //Heading
+
+              // Heading
               Text(
                 'Explore Nepal',
                 style: GoogleFonts.poppins(
@@ -63,7 +212,9 @@ class _ExploreState extends State<Explore> {
                   color: AppColors.primary,
                 ),
               ),
+
               const SizedBox(height: 5),
+
               Text(
                 'Find your next unforgettable adventure.',
                 style: GoogleFonts.inter(
@@ -71,20 +222,22 @@ class _ExploreState extends State<Explore> {
                   color: AppColors.text.withValues(alpha: 0.7),
                 ),
               ),
+
               const SizedBox(height: 23),
 
-              //search bar
+              // Search bar
               SearchBars(
                 controller: searchController,
-                onChanged: (value){
+                onChanged: (value) {
                   setState(() {
                     searchQuery = value;
                   });
                 },
               ),
+
               const SizedBox(height: 25),
 
-              //Region selection
+              // Region selection
               Text(
                 'Explore by Region',
                 style: GoogleFonts.poppins(
@@ -93,43 +246,57 @@ class _ExploreState extends State<Explore> {
                   color: AppColors.primary,
                 ),
               ),
+
               const SizedBox(height: 13),
+
               SizedBox(
                 height: 42,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: regions.length,
-                  separatorBuilder:(_,_) =>
-                    const SizedBox(width: 9),
-                  itemBuilder: (context, index){
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: 9),
+                  itemBuilder: (context, index) {
+
                     final region = regions[index];
-                    final isSelected = selectedRegion == region;
+                    final isSelected =
+                        selectedRegion == region;
+
                     return ChoiceChip(
                       label: Text(region),
                       selected: isSelected,
+
                       onSelected: (_) {
                         setState(() {
                           selectedRegion = region;
                         });
                       },
+
                       selectedColor: AppColors.primary,
                       backgroundColor: Colors.white,
+
                       labelStyle: GoogleFonts.inter(
                         fontSize: 11,
-                        color: isSelected? Colors.white: AppColors.primary,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.primary,
                         fontWeight: FontWeight.w600,
                       ),
+
                       side: BorderSide.none,
                     );
                   },
                 ),
               ),
+
               const SizedBox(height: 27),
 
-              //Destination heading
+              // Destination heading
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment:
+                    MainAxisAlignment.spaceBetween,
                 children: [
+
                   Text(
                     'Discover Destinations',
                     style: GoogleFonts.poppins(
@@ -138,6 +305,7 @@ class _ExploreState extends State<Explore> {
                       color: AppColors.primary,
                     ),
                   ),
+
                   Text(
                     '${filteredDestination.length} places',
                     style: GoogleFonts.inter(
@@ -147,43 +315,68 @@ class _ExploreState extends State<Explore> {
                   ),
                 ],
               ),
+
               const SizedBox(height: 15),
 
-              //Destination cards
-              if(filteredDestination.isEmpty)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(30),
-                  child: Text('No destination found'),
-                ),
-              )
+              // Destination cards
+              if (filteredDestination.isEmpty)
+
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Text('No destination found'),
+                  ),
+                )
+
               else
-              SizedBox(
-                height: 340,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: filteredDestination.length,
-                  separatorBuilder:(_,_) =>
-                    const SizedBox(width: 15),
-                  itemBuilder: (context, index){
-                    return DestinationCards(
-                      destination: filteredDestination[index],
-                      onTap: (){
-                        ScaffoldMessenger.of(context).showSnackBar(
-                         SnackBar(
+
+                SizedBox(
+                  height: 340,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: filteredDestination.length,
+
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: 15),
+
+                    itemBuilder: (context, index) {
+
+                      final currentDestination =
+                          filteredDestination[index];
+
+                      return DestinationCards(
+                        destination: currentDestination,
+
+                        // Open destination details
+                        onTap: () {
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(
+                            SnackBar(
                               content: Text(
-                                '${filteredDestination[index].name} details coming soon!',
+                                '${currentDestination.name} details coming soon!',
                               ),
                             ),
+                          );
+                        },
 
-                        );
-                      },
-                    );
-                  },
+                        // Comparison checkbox
+                        isSelectedForComparison:
+                            currentDestination
+                                .isSelectedForComparison,
+
+                        onCompare: () {
+                          toggleComparison(
+                            currentDestination,
+                          );
+                        },
+                      );
+                    },
+                  ),
                 ),
-                
-              ),
+
               const SizedBox(height: 25),
+
+              // Footer heading
               Text(
                 'Your next adventure awaits!',
                 style: GoogleFonts.poppins(
