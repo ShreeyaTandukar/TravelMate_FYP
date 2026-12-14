@@ -33,7 +33,7 @@ class _ExploreState extends State<Explore> {
 
   // Get selected destinations for comparison
   List<Destination> get selectedDestinations {
-    return destination
+    return [...destination,...hiddenGems]
         .where((destination) =>
             destination.isSelectedForComparison)
         .toList();
@@ -59,6 +59,13 @@ class _ExploreState extends State<Explore> {
 
       return matchesRegion && matchesSearch;
 
+    }).toList();
+  }
+  List<Destination> get filteredHiddenGems{
+    return hiddenGems.where((destination){
+      final matchesRegion = selectedRegion == 'All Nepal' || destination.region == selectedRegion;
+      final matchesSearch = destination.name.toLowerCase().contains(searchQuery.toLowerCase());
+      return matchesRegion && matchesSearch;
     }).toList();
   }
 
@@ -374,7 +381,74 @@ class _ExploreState extends State<Explore> {
                   ),
                 ),
 
-              const SizedBox(height: 25),
+              const SizedBox(height: 27),
+              //hidden gems heading
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Hidden Gems of Nepal',
+                    style: GoogleFonts.poppins(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color:AppColors.primary,
+                    ),
+                  ),
+                  Text(
+                    '${filteredHiddenGems.length} places',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height:15),
+              if (filteredHiddenGems.isEmpty)
+                const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Text('No hidden gems found'),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 340,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: filteredHiddenGems.length,
+
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(width: 15),
+
+                    itemBuilder: (context, index) {
+                      final currentDestination =
+                          filteredHiddenGems[index];
+
+                      return DestinationCards(
+                        destination: currentDestination,
+
+                        onTap: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '${currentDestination.name} details coming soon!',
+                              ),
+                            ),
+                          );
+                        },
+
+                        isSelectedForComparison:
+                            currentDestination.isSelectedForComparison,
+
+                        onCompare: () {
+                          toggleComparison(currentDestination);
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 27),
 
               // Footer heading
               Text(

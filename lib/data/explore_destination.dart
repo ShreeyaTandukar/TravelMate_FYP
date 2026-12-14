@@ -52,3 +52,51 @@ final List<Destination> destination = [
     estimatedCost: 'NPR 25,000',
   ),
 ];
+
+final List <Destination> hiddenGems = [
+  Destination(
+    name: 'Limi Valley',
+    location: 'Humla, Karnali Province',
+    description:
+      'Limi Valley is a remote Himalayan destination known for '
+       'its beautiful landscapes, traditional villages, and '
+        'peaceful mountain surroundings.',
+    image: 'assets/images/limi_valley.png',
+    region: 'Mountains',
+    bestSeason: 'Summer',
+    estimatedCost: 'NPR 25000',
+  ),
+  Destination(
+    name: 'Dhorpatan Hunting Reserve',
+    location: 'Baglung, Gandaki Province',
+    description:
+      'Dhorpatan is a beautiful destination featuring alpine '
+       'meadows, forests, wildlife, and breathtaking mountain views.',
+    image: 'assets/images/dhorpatan.png',
+    region: 'Mountain',
+    bestSeason: 'Autumn',
+    estimatedCost:'NPR 20,000',
+  ),
+  Destination(
+    name: 'Rara Lake',
+    location: 'Mugu, Karmali Province',
+    description:
+    'Rara Lake is Nepal’s largest lake, surrounded by green '
+    'forests and beautiful mountain scenery.',
+    image: 'assets/images/Rara.png',
+    region: 'Mountains',
+    bestSeason:'Autumn',
+    estimatedCost: 'NPR 18,000',
+  ),
+  Destination(
+    name: 'Ilam',
+    location: 'Koshi Province',
+    description:
+        'Ilam is famous for its beautiful tea gardens, green hills, '
+        'peaceful landscapes, and refreshing natural beauty.',
+    image: 'assets/images/ilam.png',
+    region: 'Hills',
+    bestSeason: 'Spring',
+    estimatedCost: 'NPR 12,000',
+  ),
+];
