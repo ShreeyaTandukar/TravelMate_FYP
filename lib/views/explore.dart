@@ -8,6 +8,8 @@ import '../components/cards/destination_cards.dart';
 import '../data/explore_destination.dart';
 import '../models/destination_model.dart';
 import '../components/home/home_header.dart';
+import '../components/cards/interest_card.dart';
+import '../data/explore_interest.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -445,6 +447,51 @@ class _ExploreState extends State<Explore> {
                           toggleComparison(currentDestination);
                         },
                       );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 27),
+                //Explore by Interest heading
+                Row(
+                  mainAxisAlignment:MainAxisAlignment.spaceBetween,
+                  children:[
+                    Text(
+                      'Explore by Interest',
+                      style: GoogleFonts.poppins(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Text('${interests.length} interests',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: Colors.grey,
+                    ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                //Interest Cards
+                SizedBox(
+                  height: 280,
+                  child: ListView.separated(
+                    scrollDirection:Axis.horizontal,
+                    itemCount: interests.length,
+
+                    separatorBuilder: (_,_) =>
+                    const SizedBox(width: 15),
+                    itemBuilder: (context,index){
+                      final currentInterest = interests[index];
+                      return InterestCard(interest: currentInterest, onTap: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${currentInterest.name} selected!',
+                            ),
+                          ),
+                        );
+                      },);
                     },
                   ),
                 ),
