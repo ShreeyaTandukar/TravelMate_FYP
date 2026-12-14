@@ -6,7 +6,9 @@ from ..schemas.schema import Register, Login, AdminRegisterRequest
 from ..security import (
     hash_password,
     verifypassword,
-    create_token
+    create_token,
+    create_refresh_token,
+    verify_token
 )
 from datetime import datetime, timedelta,timezone
 
@@ -70,6 +72,20 @@ def login_user(data: Login, db: Session):
             user.failed_login_attempts = 0
             user.locked_until = None
             db.commit()
+            #generate access and refresh tokens
+            access_token = create_token(user.id)
+            refresh_token = create_refresh_token(user.id)
+            return{
+                "access_token":access_token,
+                "refresh_token": refresh_token,
+                "token_type": "bearer",
+                "user": {
+                    "id": user.id,
+                    "full_name": user.full_name,
+                    "email": user.email,
+                    "role": user.role
+                }
+            }
 
     # CHECK PASSWORD
     if not verifypassword(
