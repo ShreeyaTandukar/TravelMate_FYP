@@ -1,20 +1,20 @@
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:travelmate/views/main_nav.dart';
 
 import '../components/common/app_colors.dart';
 import '../components/common/primary_button.dart';
 import '../components/questionnaire/questions_progres.dart';
 import '../components/questionnaire/questions.dart';
-import 'explore.dart';
+import '../services/auth_service.dart';
 import 'main_nav.dart';
 
 class TripQuestionnaire extends StatefulWidget {
   const TripQuestionnaire({super.key});
 
   @override
-  State<TripQuestionnaire> createState() => _TripQuestionnaireState();
+  State<TripQuestionnaire> createState() =>
+      _TripQuestionnaireState();
 }
 
 class _TripQuestionnaireState extends State<TripQuestionnaire> {
@@ -28,9 +28,14 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
   // Total number of questions
   final int totalQuestions = 5;
 
+  // Backend service
+  final AuthService authService = AuthService();
+
+  // Loading state
+  bool isSaving = false;
+
   // Trip planning questions
   final List<Map<String, dynamic>> questions = [
-
 
     {
       'question': 'What type of experience do you prefer?',
@@ -79,23 +84,24 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
         'Group tour',
       ],
     },
+
     {
-    'question': 'Which season would you prefer to travel?',
-    'description': 'Choose the season you would love to explore Nepal.',
-    'options': [
-      'Spring (Mar – May)',
-      'Summer / Monsoon (Jun – Aug)',
-      'Autumn (Sep – Nov)',
-      'Winter (Dec – Feb)',
-      'No preference',
-    ],
-  },
+      'question': 'Which season would you prefer to travel?',
+      'description': 'Choose the season you would love to explore Nepal.',
+      'options': [
+        'Spring (Mar – May)',
+        'Summer / Monsoon (Jun – Aug)',
+        'Autumn (Sep – Nov)',
+        'Winter (Dec – Feb)',
+        'No preference',
+      ],
+    },
   ];
 
   // Move to the next question
   void nextQuestion() {
 
-    if (answers[currentQuestion] == null) {
+    if (answers[currentQuestion] == null || isSaving) {
       return;
     }
 
@@ -107,44 +113,81 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
 
     } else {
 
-      // Questionnaire completed
-      showDialog(
-        context: context,
-        builder: (context) {
-          return AlertDialog(
-            title: const Text('All Done!'),
-            content: const Text(
-              'Your trip preferences have been collected.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  // Close the dialog
-                  Navigator.pop(context);
+      // Save preferences to backend
+      completeQuestionnaire();
 
-                  // Navigate to Explore page
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const MainNavigation(
-                        initialIndex: 1,
-                      ),
-                    ),
-                  );
-                },
-                child: const Text('OK'),
-              ),
-            ],
-                      );
-        },
+    }
+  }
+
+  // Save questionnaire answers to FastAPI
+  Future<void> completeQuestionnaire() async {
+
+    if (answers.length != totalQuestions || isSaving) {
+      return;
+    }
+
+    setState(() {
+      isSaving = true;
+    });
+
+    try {
+
+      // Send answers to backend
+      await authService.saveTripPreferences(
+        tripType: answers[0]!,
+        budget: answers[1]!,
+        duration: answers[2]!,
+        travelWith: answers[3]!,
+        season: answers[4]!,
       );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your travel preferences have been saved successfully!',
+          ),
+        ),
+      );
+
+      // Navigate to Explore page
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const MainNavigation(
+            initialIndex: 1,
+          ),
+        ),
+      );
+
+    } catch (e) {
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to save preferences: $e',
+          ),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+
+    } finally {
+
+      if (mounted) {
+        setState(() {
+          isSaving = false;
+        });
+      }
     }
   }
 
   // Move to the previous question
   void previousQuestion() {
 
-    if (currentQuestion > 0) {
+    if (currentQuestion > 0 && !isSaving) {
       setState(() {
         currentQuestion--;
       });
@@ -162,15 +205,19 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
       appBar: AppBar(
         backgroundColor: const Color(0xFFF7F3E9),
         elevation: 0,
+
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new,
             color: AppColors.primary,
           ),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: isSaving
+              ? null
+              : () {
+                  Navigator.pop(context);
+                },
         ),
+
         title: Text(
           'Plan Your Trip',
           style: GoogleFonts.inter(
@@ -179,6 +226,7 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
             fontWeight: FontWeight.w700,
           ),
         ),
+
         centerTitle: true,
       ),
 
@@ -230,7 +278,9 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
                   child: Questions(
                     questions: current['question'],
                     description: current['description'],
-                    options: List<String>.from(current['options']),
+                    options: List<String>.from(
+                      current['options'],
+                    ),
                     selected: answers[currentQuestion],
 
                     onSelected: (answer) {
@@ -252,7 +302,10 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
 
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: previousQuestion,
+                        onPressed: isSaving
+                            ? null
+                            : previousQuestion,
+
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 52),
                           foregroundColor: AppColors.primary,
@@ -263,6 +316,7 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
                             borderRadius: BorderRadius.circular(13),
                           ),
                         ),
+
                         child: const Text('Back'),
                       ),
                     ),
@@ -273,11 +327,16 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
                   Expanded(
                     flex: 2,
                     child: PrimaryButton(
-                      text: currentQuestion == totalQuestions - 1
-                          ? 'Complete'
-                          : 'Continue',
+                      text: isSaving
+                          ? 'Saving...'
+                          : currentQuestion == totalQuestions - 1
+                              ? 'Complete'
+                              : 'Continue',
+
                       icon: Icons.arrow_forward,
-                      onPressed: answers[currentQuestion] == null
+
+                      onPressed: answers[currentQuestion] == null ||
+                              isSaving
                           ? null
                           : nextQuestion,
                     ),

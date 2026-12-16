@@ -49,3 +49,11 @@ class AdminRegisterRequest(BaseModel):
         if self.password != self.confirm_password:
             raise ValueError("Passwords do not match")
         return self
+    #Data received when a customer submits trip preferences
+
+class TripPreferenceCreate(BaseModel):
+    trip_type: str
+    budget: str
+    duration: str
+    travel_with: str
+    season: str

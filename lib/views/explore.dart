@@ -10,6 +10,8 @@ import '../models/destination_model.dart';
 import '../components/home/home_header.dart';
 import '../components/cards/interest_card.dart';
 import '../data/explore_interest.dart';
+import '../views/destination_detail_view.dart';
+import '../components/destination_details/popular_attraction.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -32,6 +34,48 @@ class _ExploreState extends State<Explore> {
     "Hills",
     "Terai",
   ];
+  
+  // Get destination gallery images
+  List<String> _getDestinationImages(Destination destination) {
+    final name = destination.name.toLowerCase();
+
+    if (name.contains('basantapur')) {
+      return List.generate(
+        9,
+        (index) => 'assets/images/basantapur${index + 1}.png',
+      );
+    }
+
+    return [destination.image];
+  }
+
+  // Open destination detail page
+  void _openDestinationDetails(Destination destination) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DestinationDetailPage(
+          name: destination.name,
+          location: destination.location,
+          description: destination.description,
+          price: destination.estimatedCost,
+
+          images: _getDestinationImages(destination),
+
+          // Temporary mock data
+          attractions: [],
+
+          temperature: 20.0,
+          condition: 'Partly Cloudy',
+          bestTime: destination.bestSeason,
+
+          hotels: [],
+          activities: [],
+        ),
+      ),
+    );
+  }
+
 
   // Get selected destinations for comparison
   List<Destination> get selectedDestinations {
@@ -357,16 +401,9 @@ class _ExploreState extends State<Explore> {
                         destination: currentDestination,
 
                         // Open destination details
-                        onTap: () {
-                          ScaffoldMessenger.of(context)
-                              .showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${currentDestination.name} details coming soon!',
-                              ),
-                            ),
-                          );
-                        },
+                       onTap: () {
+                      _openDestinationDetails(currentDestination);
+                      },
 
                         // Comparison checkbox
                         isSelectedForComparison:
@@ -431,13 +468,7 @@ class _ExploreState extends State<Explore> {
                         destination: currentDestination,
 
                         onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                '${currentDestination.name} details coming soon!',
-                              ),
-                            ),
-                          );
+                        _openDestinationDetails(currentDestination);
                         },
 
                         isSelectedForComparison:

@@ -72,20 +72,7 @@ def login_user(data: Login, db: Session):
             user.failed_login_attempts = 0
             user.locked_until = None
             db.commit()
-            #generate access and refresh tokens
-            access_token = create_token(user.id)
-            refresh_token = create_refresh_token(user.id)
-            return{
-                "access_token":access_token,
-                "refresh_token": refresh_token,
-                "token_type": "bearer",
-                "user": {
-                    "id": user.id,
-                    "full_name": user.full_name,
-                    "email": user.email,
-                    "role": user.role
-                }
-            }
+            
 
     # CHECK PASSWORD
     if not verifypassword(
@@ -124,14 +111,22 @@ def login_user(data: Login, db: Session):
     user.locked_until = None
 
     db.commit()
-
-    # Generate JWT token
+    #generate access and refresh tokens
     access_token = create_token(user.id)
+    refresh_token = create_refresh_token(user.id)
+    return{
+            "access_token":access_token,
+            "refresh_token": refresh_token,
+            "token_type": "bearer",
+            "user": {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "role": user.role
+            }
+        }
 
-    return {
-        "access_token": access_token,
-        "token_type": "bearer"
-    }
+   
 
 
 

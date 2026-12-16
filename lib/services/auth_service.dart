@@ -1,37 +1,60 @@
+
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 class AuthService {
-  //android emulator connection to fastapi
+  // Android emulator connection to FastAPI
   static const String baseUrl = 'http://10.0.2.2:8000';
 
-  //secure storage
-  final FlutterSecureStorage storage = const FlutterSecureStorage();
-  //save tokens
-  Future<void> saveTokens(Map<String, dynamic>data)async{
-    await storage.write(
-      key: 'refrsh_token',
-      value: data['refresh_token'],
-    );
-    //save user details
-    await storage.write(
-      key:'user_id',
-      value: data['user']['id'].toString(),
-    );
-    await storage.write(
-      key:'user_role',
-      value:data['user']['role'],
-    );
+  // Secure storage
+  final FlutterSecureStorage storage =
+      const FlutterSecureStorage();
+
+  // Save tokens and user details
+  Future<void> saveTokens(Map<String, dynamic> data) async {
+    final accessToken = data['access_token'];
+    final refreshToken = data['refresh_token'];
+    final user = data['user'];
+
+    if (accessToken != null) {
+      await storage.write(
+        key: 'access_token',
+        value: accessToken.toString(),
+      );
+    }
+
+    if (refreshToken != null) {
+      await storage.write(
+        key: 'refresh_token',
+        value: refreshToken.toString(),
+      );
+    }
+
+    if (user != null) {
+      if (user['id'] != null) {
+        await storage.write(
+          key: 'user_id',
+          value: user['id'].toString(),
+        );
+      }
+
+      if (user['role'] != null) {
+        await storage.write(
+          key: 'user_role',
+          value: user['role'].toString(),
+        );
+      }
+    }
   }
 
-  //registration
-  Future<Map<String,dynamic>> register({
+  // Registration
+  Future<Map<String, dynamic>> register({
     required String fullName,
     required String email,
     required String password,
     required String confirmPassword,
-  }) async{
+  }) async {
     final url = Uri.parse('$baseUrl/auth/register');
 
     final response = await http.post(
@@ -46,20 +69,26 @@ class AuthService {
         'confirm_password': confirmPassword,
       }),
     );
+
     final userResponse = jsonDecode(response.body);
-    if(response.statusCode == 200 || response.statusCode == 201){
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
       return userResponse;
     }
+
     throw Exception(
-      userResponse['detail']?? 'Registration failed');
+      userResponse['detail'] ?? 'Registration failed',
+    );
   }
 
-  //Coustomer login
-  Future<Map<String,dynamic>> login({
+  // Customer login
+  Future<Map<String, dynamic>> login({
     required String email,
     required String password,
   }) async {
     final url = Uri.parse('$baseUrl/auth/login');
+
     final response = await http.post(
       url,
       headers: {
@@ -70,15 +99,18 @@ class AuthService {
         'password': password,
       }),
     );
+
     final userResponse = jsonDecode(response.body);
-    if(response.statusCode==200){
+
+    if (response.statusCode == 200) {
+      await saveTokens(userResponse);
       return userResponse;
     }
+
     throw Exception(
-      userResponse['detail']??'login failed'
+      userResponse['detail'] ?? 'Login failed',
     );
   }
-
 
   // Get saved access token
   Future<String?> getAccessToken() async {
@@ -92,7 +124,6 @@ class AuthService {
 
   // Refresh access token
   Future<bool> refreshAccessToken() async {
-
     final refreshToken = await getRefreshToken();
 
     if (refreshToken == null) {
@@ -100,7 +131,6 @@ class AuthService {
     }
 
     try {
-
       final response = await http.post(
         Uri.parse('$baseUrl/auth/refresh'),
         headers: {
@@ -112,19 +142,28 @@ class AuthService {
       );
 
       if (response.statusCode == 200) {
-
         final data = jsonDecode(response.body);
+
+        if (data['access_token'] == null) {
+          return false;
+        }
 
         await storage.write(
           key: 'access_token',
-          value: data['access_token'],
+          value: data['access_token'].toString(),
         );
+
+        if (data['refresh_token'] != null) {
+          await storage.write(
+            key: 'refresh_token',
+            value: data['refresh_token'].toString(),
+          );
+        }
 
         return true;
       }
 
       return false;
-
     } catch (e) {
       return false;
     }
@@ -132,20 +171,85 @@ class AuthService {
 
   // Check saved session
   Future<bool> checkSession() async {
+    final refreshToken = await getRefreshToken();
 
-    final accessToken = await getAccessToken();
-
-    if (accessToken == null) {
+    if (refreshToken == null) {
       return false;
     }
 
-    // Try refreshing the access token.
-    // This also works if the access token has expired.
     return await refreshAccessToken();
   }
 
   // Logout
   Future<void> logout() async {
     await storage.deleteAll();
+  }
+
+ 
+  // Save customer trip preferences
+  Future<Map<String, dynamic>> saveTripPreferences({
+    required String tripType,
+    required String budget,
+    required String duration,
+    required String travelWith,
+    required String season,
+  }) async {
+    // Get saved access token
+    String? accessToken = await getAccessToken();
+
+    if (accessToken == null) {
+      throw Exception('Please log in to save your trip preferences.');
+    }
+
+    // Send preferences to FastAPI
+    Future<http.Response> sendRequest(String token) {
+      return http.post(
+        Uri.parse('$baseUrl/trip-preferences/'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'trip_type': tripType,
+          'budget': budget,
+          'duration': duration,
+          'travel_with': travelWith,
+          'season': season,
+        }),
+      );
+    }
+
+    // First request
+    http.Response response = await sendRequest(accessToken);
+
+    // If access token expired, refresh it
+    if (response.statusCode == 401) {
+      final refreshed = await refreshAccessToken();
+
+      if (!refreshed) {
+        throw Exception('Session expired. Please log in again.');
+      }
+
+      // Get new access token
+      accessToken = await getAccessToken();
+
+      if (accessToken == null) {
+        throw Exception('Unable to retrieve access token.');
+      }
+
+      // Retry request with new token
+      response = await sendRequest(accessToken);
+    }
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'Failed to save trip preferences.',
+    );
   }
 }

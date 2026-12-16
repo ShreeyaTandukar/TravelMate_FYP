@@ -5,6 +5,7 @@ import 'views/splash_view.dart';
 import 'views/onboarding_view.dart';
 import 'views/customer_choice.dart';
 import 'services/auth_service.dart';
+import 'views/main_nav.dart';
 
 void main() {
   runApp(const TravelMateApp());
@@ -43,22 +44,25 @@ class _AppStartState extends State<AppStart> {
       //existing user
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const OnboardingView(),),
+        MaterialPageRoute(builder: (context) => const MainNavigation(),),
       );
+    }else{
+      //New user: show onboarding and login
+      Navigator.pushReplacement(
+        context,
+         MaterialPageRoute(
+          builder: (context) => const OnboardingView(),
+          ),
+          );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return FrontView(
-      onFinished: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const OnboardingView(),
-          ),
+      onFinished: checkUserSession,
         );
-      },
-    );
+      
+    
   }
 }
