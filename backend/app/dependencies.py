@@ -51,3 +51,13 @@ def get_current_user(
             detail="Your account is not active"
         )
     return user
+# checking whether the current user is overall admin??
+def get_current_admin(
+        current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "overall_admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Only Overall Admin can manage destinations"
+        )
+    return current_user

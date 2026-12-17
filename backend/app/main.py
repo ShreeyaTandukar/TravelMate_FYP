@@ -7,6 +7,7 @@ from . import models
 
 from .routes.auth_routes import router as auth_router
 from .routes.trip_preference_route import router as trip_preference_router
+from .routes import destination_routes
 
 
 # Create database tables
@@ -32,6 +33,7 @@ app.add_middleware(
 # Register API routes
 app.include_router(auth_router)
 app.include_router(trip_preference_router)
+app.include_router(destination_routes.router)
 
 
 @app.get("/")
