@@ -5,13 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../components/common/app_colors.dart';
 import '../components/common/search.dart';
 import '../components/cards/destination_cards.dart';
-import '../data/explore_destination.dart';
 import '../models/destination_model.dart';
 import '../components/home/home_header.dart';
 import '../components/cards/interest_card.dart';
 import '../data/explore_interest.dart';
 import '../views/destination_detail_view.dart';
-import '../components/destination_details/popular_attraction.dart';
+import '../services/destination_service.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -21,9 +20,17 @@ class Explore extends StatefulWidget {
 }
 
 class _ExploreState extends State<Explore> {
-
   final TextEditingController searchController =
       TextEditingController();
+
+  final DestinationService destinationService =
+      DestinationService();
+
+  // Destinations fetched from backend
+  List<Destination> allDestinations = [];
+
+  bool isLoadingDestinations = true;
+  String? destinationError;
 
   String selectedRegion = 'All Nepal';
   String searchQuery = '';
@@ -34,15 +41,50 @@ class _ExploreState extends State<Explore> {
     "Hills",
     "Terai",
   ];
-  
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDestinations();
+  }
+
+  // Fetch destinations from FastAPI
+  Future<void> _loadDestinations() async {
+    setState(() {
+      isLoadingDestinations = true;
+      destinationError = null;
+    });
+
+    try {
+      final result =
+          await destinationService.getDestinations();
+
+      if (!mounted) return;
+
+      setState(() {
+        allDestinations = result;
+        isLoadingDestinations = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        isLoadingDestinations = false;
+        destinationError = e.toString();
+      });
+    }
+  }
+
   // Get destination gallery images
-  List<String> _getDestinationImages(Destination destination) {
+  List<String> _getDestinationImages(
+      Destination destination) {
     final name = destination.name.toLowerCase();
 
     if (name.contains('basantapur')) {
       return List.generate(
         9,
-        (index) => 'assets/images/basantapur${index + 1}.png',
+        (index) =>
+            'assets/images/basantapur${index + 1}.png',
       );
     }
 
@@ -59,16 +101,13 @@ class _ExploreState extends State<Explore> {
           location: destination.location,
           description: destination.description,
           price: destination.estimatedCost,
-
           images: _getDestinationImages(destination),
 
           // Temporary mock data
           attractions: [],
-
           temperature: 20.0,
           condition: 'Partly Cloudy',
           bestTime: destination.bestSeason,
-
           hotels: [],
           activities: [],
         ),
@@ -76,12 +115,43 @@ class _ExploreState extends State<Explore> {
     );
   }
 
-
   // Get selected destinations for comparison
   List<Destination> get selectedDestinations {
-    return [...destination,...hiddenGems]
+    return allDestinations
         .where((destination) =>
             destination.isSelectedForComparison)
+        .toList();
+  }
+
+  // Filter destinations by region and search
+  List<Destination> get filteredDestination {
+    return allDestinations.where((destination) {
+      final matchesRegion =
+          selectedRegion == 'All Nepal' ||
+          destination.region.toLowerCase() ==
+              selectedRegion.toLowerCase();
+
+      final matchesSearch = destination.name
+          .toLowerCase()
+          .contains(searchQuery.toLowerCase());
+
+      return matchesRegion && matchesSearch;
+    }).toList();
+  }
+
+  // Regular destinations only
+  List<Destination> get regularDestinations {
+    return filteredDestination
+        .where((destination) =>
+            !destination.isHiddenGem)
+        .toList();
+  }
+
+  // Hidden gems only
+  List<Destination> get hiddenGems {
+    return filteredDestination
+        .where((destination) =>
+            destination.isHiddenGem)
         .toList();
   }
 
@@ -91,39 +161,12 @@ class _ExploreState extends State<Explore> {
     super.dispose();
   }
 
-  // Filter destinations by region and search
-  List<Destination> get filteredDestination {
-    return destination.where((destination) {
-
-      final matchesRegion =
-          selectedRegion == 'All Nepal' ||
-          destination.region == selectedRegion;
-
-      final matchesSearch = destination.name
-          .toLowerCase()
-          .contains(searchQuery.toLowerCase());
-
-      return matchesRegion && matchesSearch;
-
-    }).toList();
-  }
-  List<Destination> get filteredHiddenGems{
-    return hiddenGems.where((destination){
-      final matchesRegion = selectedRegion == 'All Nepal' || destination.region == selectedRegion;
-      final matchesSearch = destination.name.toLowerCase().contains(searchQuery.toLowerCase());
-      return matchesRegion && matchesSearch;
-    }).toList();
-  }
-
   // Toggle destination comparison selection
   void toggleComparison(Destination destination) {
-
     setState(() {
-
       if (destination.isSelectedForComparison) {
         destination.isSelectedForComparison = false;
       } else {
-
         if (selectedDestinations.length >= 3) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -137,7 +180,6 @@ class _ExploreState extends State<Explore> {
 
         destination.isSelectedForComparison = true;
       }
-
     });
   }
 
@@ -161,13 +203,11 @@ class _ExploreState extends State<Explore> {
       child: SafeArea(
         child: Row(
           children: [
-
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-
                   Text(
                     '${selectedDestinations.length} destinations selected',
                     style: GoogleFonts.poppins(
@@ -176,7 +216,6 @@ class _ExploreState extends State<Explore> {
                       color: AppColors.primary,
                     ),
                   ),
-
                   Text(
                     'Ready to compare your destinations?',
                     style: GoogleFonts.inter(
@@ -187,10 +226,8 @@ class _ExploreState extends State<Explore> {
                 ],
               ),
             ),
-
             ElevatedButton(
               onPressed: () {
-
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
@@ -198,7 +235,6 @@ class _ExploreState extends State<Explore> {
                     ),
                   ),
                 );
-
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
@@ -230,9 +266,173 @@ class _ExploreState extends State<Explore> {
     );
   }
 
+  // Destination loading and error states
+  Widget _buildDestinationStatus() {
+    if (isLoadingDestinations) {
+      return const SizedBox(
+        height: 250,
+        child: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    if (destinationError != null) {
+      return SizedBox(
+        height: 250,
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.wifi_off_rounded,
+                size: 40,
+                color: Colors.grey,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Could not load destinations.',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  color: AppColors.text,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _loadDestinations,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Try Again'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  // Display destination cards
+  Widget _buildDestinationContent(
+      List<Destination> destinations) {
+    if (destinations.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 25),
+        child: Center(
+          child: Text('No destinations found'),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 340,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: destinations.length,
+        separatorBuilder: (_, _) =>
+            const SizedBox(width: 15),
+        itemBuilder: (context, index) {
+          final currentDestination = destinations[index];
+
+          return DestinationCards(
+            destination: currentDestination,
+            onTap: () {
+              _openDestinationDetails(currentDestination);
+            },
+            isSelectedForComparison:
+                currentDestination.isSelectedForComparison,
+            onCompare: () {
+              toggleComparison(currentDestination);
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  // Discover Destinations section
+  Widget _buildRegularDestinationsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Discover Destinations',
+              style: GoogleFonts.poppins(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+            Text(
+              '${regularDestinations.length} places',
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 15),
+
+        _buildDestinationContent(regularDestinations),
+      ],
+    );
+  }
+
+  // Hidden Gems section
+  Widget _buildHiddenGemsSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment:
+              MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Hidden Gems',
+              style: GoogleFonts.poppins(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+            Text(
+              '${hiddenGems.length} places',
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 5),
+
+        Text(
+          'Discover Nepal’s lesser-known treasures.',
+          style: GoogleFonts.inter(
+            fontSize: 12,
+            color: AppColors.text.withValues(alpha: 0.7),
+          ),
+        ),
+
+        const SizedBox(height: 15),
+
+        _buildDestinationContent(hiddenGems),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       backgroundColor: AppColors.background,
 
@@ -251,12 +451,11 @@ class _ExploreState extends State<Explore> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               const Header(),
 
               const SizedBox(height: 25),
 
-              // Heading
+              // Main heading
               Text(
                 'Explore Nepal',
                 style: GoogleFonts.poppins(
@@ -310,7 +509,6 @@ class _ExploreState extends State<Explore> {
                   separatorBuilder: (_, _) =>
                       const SizedBox(width: 9),
                   itemBuilder: (context, index) {
-
                     final region = regions[index];
                     final isSelected =
                         selectedRegion == region;
@@ -318,16 +516,13 @@ class _ExploreState extends State<Explore> {
                     return ChoiceChip(
                       label: Text(region),
                       selected: isSelected,
-
                       onSelected: (_) {
                         setState(() {
                           selectedRegion = region;
                         });
                       },
-
                       selectedColor: AppColors.primary,
                       backgroundColor: Colors.white,
-
                       labelStyle: GoogleFonts.inter(
                         fontSize: 11,
                         color: isSelected
@@ -335,7 +530,6 @@ class _ExploreState extends State<Explore> {
                             : AppColors.primary,
                         fontWeight: FontWeight.w600,
                       ),
-
                       side: BorderSide.none,
                     );
                   },
@@ -344,23 +538,37 @@ class _ExploreState extends State<Explore> {
 
               const SizedBox(height: 27),
 
-              // Destination heading
+              // Destination sections
+              if (isLoadingDestinations ||
+                  destinationError != null)
+                _buildDestinationStatus()
+              else ...[
+                // Regular destinations
+                _buildRegularDestinationsSection(),
+
+                const SizedBox(height: 27),
+
+                // Hidden gems
+                _buildHiddenGemsSection(),
+              ],
+
+              const SizedBox(height: 27),
+
+              // Explore by Interest heading
               Row(
                 mainAxisAlignment:
                     MainAxisAlignment.spaceBetween,
                 children: [
-
                   Text(
-                    'Discover Destinations',
+                    'Explore by Interest',
                     style: GoogleFonts.poppins(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),
-
                   Text(
-                    '${filteredDestination.length} places',
+                    '${interests.length} interests',
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       color: Colors.grey,
@@ -371,162 +579,36 @@ class _ExploreState extends State<Explore> {
 
               const SizedBox(height: 15),
 
-              // Destination cards
-              if (filteredDestination.isEmpty)
+              // Interest Cards
+              SizedBox(
+                height: 280,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: interests.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(width: 15),
+                  itemBuilder: (context, index) {
+                    final currentInterest =
+                        interests[index];
 
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: Text('No destination found'),
-                  ),
-                )
-
-              else
-
-                SizedBox(
-                  height: 340,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: filteredDestination.length,
-
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: 15),
-
-                    itemBuilder: (context, index) {
-
-                      final currentDestination =
-                          filteredDestination[index];
-
-                      return DestinationCards(
-                        destination: currentDestination,
-
-                        // Open destination details
-                       onTap: () {
-                      _openDestinationDetails(currentDestination);
-                      },
-
-                        // Comparison checkbox
-                        isSelectedForComparison:
-                            currentDestination
-                                .isSelectedForComparison,
-
-                        onCompare: () {
-                          toggleComparison(
-                            currentDestination,
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-
-              const SizedBox(height: 27),
-              //hidden gems heading
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Hidden Gems of Nepal',
-                    style: GoogleFonts.poppins(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      color:AppColors.primary,
-                    ),
-                  ),
-                  Text(
-                    '${filteredHiddenGems.length} places',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      color: Colors.grey,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height:15),
-              if (filteredHiddenGems.isEmpty)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(30),
-                    child: Text('No hidden gems found'),
-                  ),
-                )
-              else
-                SizedBox(
-                  height: 340,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: filteredHiddenGems.length,
-
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(width: 15),
-
-                    itemBuilder: (context, index) {
-                      final currentDestination =
-                          filteredHiddenGems[index];
-
-                      return DestinationCards(
-                        destination: currentDestination,
-
-                        onTap: () {
-                        _openDestinationDetails(currentDestination);
-                        },
-
-                        isSelectedForComparison:
-                            currentDestination.isSelectedForComparison,
-
-                        onCompare: () {
-                          toggleComparison(currentDestination);
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 27),
-                //Explore by Interest heading
-                Row(
-                  mainAxisAlignment:MainAxisAlignment.spaceBetween,
-                  children:[
-                    Text(
-                      'Explore by Interest',
-                      style: GoogleFonts.poppins(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    Text('${interests.length} interests',
-                    style: GoogleFonts.inter(
-                      fontSize: 11,
-                      color: Colors.grey,
-                    ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                //Interest Cards
-                SizedBox(
-                  height: 280,
-                  child: ListView.separated(
-                    scrollDirection:Axis.horizontal,
-                    itemCount: interests.length,
-
-                    separatorBuilder: (_,_) =>
-                    const SizedBox(width: 15),
-                    itemBuilder: (context,index){
-                      final currentInterest = interests[index];
-                      return InterestCard(interest: currentInterest, onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                    return InterestCard(
+                      interest: currentInterest,
+                      onTap: () {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(
                           SnackBar(
                             content: Text(
                               '${currentInterest.name} selected!',
                             ),
                           ),
                         );
-                      },);
-                    },
-                  ),
+                      },
+                    );
+                  },
                 ),
-                const SizedBox(height: 27),
+              ),
+
+              const SizedBox(height: 27),
 
               // Footer heading
               Text(

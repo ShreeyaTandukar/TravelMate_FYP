@@ -37,7 +37,7 @@ def get_admin_user(
 def create_destinations(
     data: DestinationCreate,
     db: Session = Depends(get_db),
-    admin: User = Depends(get_admin_user)
+    #admin: User = Depends(get_admin_user)
 ):
     return create_destination(data,db)
 
@@ -73,4 +73,4 @@ def deactivate_destinations(
     db: Session = Depends(get_db),
     admin: User = Depends(get_admin_user)
 ):
-    return deactivate_destination(destination_id, db)
+    return deactivate_destination(destination_id,db)

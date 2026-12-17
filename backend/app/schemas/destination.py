@@ -12,6 +12,8 @@ class DestinationCreate(BaseModel):
     region: str = Field(max_length=100)
     best_season: str = Field(max_length=150)
     estimated_cost: str = Field(max_length=100)
+    is_active: bool | None = None
+    is_hidden_gem: bool = False
 
 
 # Data received when admin updates a destination
@@ -24,6 +26,7 @@ class DestinationUpdate(BaseModel):
     best_season: str | None = None
     estimated_cost: str | None = None
     is_active: bool | None = None
+    is_hidden_gem: bool | None = None
 
 
 # Data returned when destinations are requested
@@ -37,6 +40,7 @@ class DestinationResponse(BaseModel):
     best_season: str
     estimated_cost: str
     is_active: bool
+    is_hidden_gem: bool
     created_at: datetime
 
     class Config:
