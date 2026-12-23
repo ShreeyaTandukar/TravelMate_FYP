@@ -1,10 +1,17 @@
 
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
+from datetime import datetime, timedelta, timezone
 
 from ..models.user import User
 from ..models.role import Role
-from ..schemas.schema import Register, Login, AdminRegisterRequest
+from ..models.accommodation import Accommodation
+from ..schemas.schema import (
+    Register,
+    Login,
+    HotelAdminRegisterRequest,
+    ReceptionistRegisterRequest
+)
 
 from ..security import (
     hash_password,
@@ -12,8 +19,6 @@ from ..security import (
     create_token,
     create_refresh_token
 )
-
-from datetime import datetime, timedelta, timezone
 
 
 # HELPER: Find a role using its name
@@ -35,27 +40,22 @@ def get_role_by_name(role_name: str, db: Session):
 # CUSTOMER REGISTRATION
 def register(data: Register, db: Session):
 
-    # Check whether email already exists
-    existing_email = db.query(User).filter(
+    existing_user = db.query(User).filter(
         User.email == data.email
     ).first()
 
-    if existing_email:
+    if existing_user:
         return None
 
-    # Find customer role
     customer_role = get_role_by_name("customer", db)
 
-    # Hash password
-    hashed_password = hash_password(data.password)
-
-    # Create customer with role relationship
     new_user = User(
         full_name=data.full_name,
         email=data.email,
-        password_hash=hashed_password,
+        password_hash=hash_password(data.password),
         role="customer",
-        role_id=customer_role.role_id
+        role_id=customer_role.role_id,
+        account_status="active"
     )
 
     db.add(new_user)
@@ -65,10 +65,97 @@ def register(data: Register, db: Session):
     return new_user
 
 
+# SHARED HELPER: Create a pending hotel staff registration
+def create_hotel_staff_request(
+    data,
+    requested_role: str,
+    db: Session,
+    verification_details: str | None = None
+):
+
+    # Check whether email already exists
+    existing_user = db.query(User).filter(
+        User.email == data.email
+    ).first()
+
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already registered."
+        )
+
+    # Check whether selected hotel exists
+    accommodation = db.query(Accommodation).filter(
+        Accommodation.id == data.accommodation_id
+    ).first()
+
+    if not accommodation:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Selected hotel does not exist."
+        )
+
+    # Assign the customer role until approval
+    customer_role = get_role_by_name("customer", db)
+
+    # Create pending application
+    new_user = User(
+        full_name=data.full_name,
+        email=data.email,
+        password_hash=hash_password(data.password),
+
+        # Actual role remains customer until approval
+        role="customer",
+        role_id=customer_role.role_id,
+
+        account_status="pending",
+
+        # Store the requested role separately
+        requested_role=requested_role,
+
+        # Store selected hotel and contact information
+        requested_accommodation_id=data.accommodation_id,
+        contact_number=data.contact_number,
+        verification_details=verification_details
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
+
+
+# HOTEL ADMIN REGISTRATION
+def register_hotel_admin(
+    data: HotelAdminRegisterRequest,
+    db: Session
+):
+
+    return create_hotel_staff_request(
+        data=data,
+        requested_role="hotel_admin",
+        db=db,
+        verification_details=data.verification_details
+    )
+
+
+# HOTEL RECEPTIONIST REGISTRATION
+def register_receptionist(
+    data: ReceptionistRegisterRequest,
+    db: Session
+):
+
+    return create_hotel_staff_request(
+        data=data,
+        requested_role="hotel_receptionist",
+        db=db
+    )
+
+
 # USER LOGIN
 def login_user(data: Login, db: Session):
 
-    # Find user using email
     user = db.query(User).filter(
         User.email == data.email
     ).first()
@@ -76,12 +163,11 @@ def login_user(data: Login, db: Session):
     if not user:
         return None
 
-    # Get current time
     current_time = datetime.now(
         timezone.utc
     ).replace(tzinfo=None)
 
-    # CHECK ACCOUNT LOCK
+    # Check account lock
     if user.locked_until:
 
         if user.locked_until > current_time:
@@ -90,12 +176,11 @@ def login_user(data: Login, db: Session):
                 "locked_until": user.locked_until.isoformat()
             }
 
-        else:
-            user.failed_login_attempts = 0
-            user.locked_until = None
-            db.commit()
+        user.failed_login_attempts = 0
+        user.locked_until = None
+        db.commit()
 
-    # CHECK PASSWORD
+    # Check password
     if not verifypassword(
         data.password,
         user.password_hash
@@ -103,7 +188,7 @@ def login_user(data: Login, db: Session):
 
         user.failed_login_attempts += 1
 
-        # Lock after 5 incorrect attempts
+        # Lock account after 5 incorrect attempts
         if user.failed_login_attempts >= 5:
 
             user.locked_until = (
@@ -120,20 +205,19 @@ def login_user(data: Login, db: Session):
         db.commit()
         return None
 
-    # CHECK ACCOUNT APPROVAL STATUS
+    # Account approval checks
     if user.account_status == "pending":
         return {"error": "pending_approval"}
 
     if user.account_status == "rejected":
         return {"error": "registration_rejected"}
 
-    # SUCCESSFUL LOGIN
+    # Successful login
     user.failed_login_attempts = 0
     user.locked_until = None
 
     db.commit()
 
-    # Generate tokens
     access_token = create_token(user.id)
     refresh_token = create_refresh_token(user.id)
 
@@ -149,57 +233,3 @@ def login_user(data: Login, db: Session):
             "role_id": user.role_id
         }
     }
-
-
-# ADMIN REGISTRATION REQUEST
-def request_admin_registration(
-    data: AdminRegisterRequest,
-    db: Session
-):
-
-    # Check whether email already exists
-    existing_user = db.query(User).filter(
-        User.email == data.email
-    ).first()
-
-    if existing_user:
-        return None
-
-    # Only allow requests for roles that require approval.
-    # Overall admin accounts must be created through a
-    # controlled administrative process.
-    requested_role = data.requested_role.strip().lower()
-
-    if requested_role not in [
-        "hotel_admin",
-        "hotel_receptionist"
-    ]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This role cannot be requested through registration."
-        )
-
-    # Find requested role
-    role_details = get_role_by_name(
-        requested_role,
-        db
-    )
-
-    # Hash password
-    hashed_password = hash_password(data.password)
-
-    # Create pending registration
-    new_user = User(
-        full_name=data.full_name,
-        email=data.email,
-        password_hash=hashed_password,
-        role=requested_role,
-        role_id=role_details.role_id,
-        account_status="pending"
-    )
-
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
-
-    return new_user

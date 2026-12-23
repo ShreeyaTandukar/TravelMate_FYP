@@ -1,11 +1,11 @@
 
 from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, Field, model_validator
-from typing import Literal
 from typing import Any
 
 
-# Data received when a user registers
+# CUSTOMER REGISTRATION
+
 class Register(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     email: EmailStr
@@ -19,13 +19,15 @@ class Register(BaseModel):
         return self
 
 
-# Data received when a user logs in
+# LOGIN
+
 class Login(BaseModel):
     email: EmailStr
     password: str
 
 
-# Data returned about a user
+# USER RESPONSE
+
 class Response(BaseModel):
     id: int
     full_name: str
@@ -37,22 +39,46 @@ class Response(BaseModel):
         from_attributes = True
 
 
-# Data received when an admin requests registration
-class AdminRegisterRequest(BaseModel):
+# HOTEL ADMIN REGISTRATION REQUEST
+
+class HotelAdminRegisterRequest(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     email: EmailStr
     password: str = Field(min_length=8)
     confirm_password: str
-    requested_role: Literal["hotel_admin", "activity_admin"]
+
+    accommodation_id: int = Field(gt=0)
+    contact_number: str = Field(min_length=7, max_length=20)
+    verification_details: str = Field(min_length=10, max_length=1000)
 
     @model_validator(mode="after")
-    def check_password_match(self):
+    def check_registration_details(self):
         if self.password != self.confirm_password:
             raise ValueError("Passwords do not match")
         return self
 
 
-# Data received when a customer submits trip preferences
+
+# HOTEL RECEPTIONIST REGISTRATION REQUEST
+
+class ReceptionistRegisterRequest(BaseModel):
+    full_name: str = Field(min_length=2, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8)
+    confirm_password: str
+
+    accommodation_id: int = Field(gt=0)
+    contact_number: str = Field(min_length=7, max_length=20)
+
+    @model_validator(mode="after")
+    def check_registration_details(self):
+        if self.password != self.confirm_password:
+            raise ValueError("Passwords do not match")
+        return self
+
+
+# TRIP PREFERENCE CREATION
+
 class TripPreferenceCreate(BaseModel):
     trip_type: str
     budget: str
@@ -67,7 +93,8 @@ class TripPreferenceCreate(BaseModel):
     travel_interests: str | None = None
 
 
-# Data returned when trip preferences are retrieved
+# TRIP PREFERENCE RESPONSE
+
 class TripPreferenceResponse(BaseModel):
     id: int
     user_id: int
@@ -89,7 +116,9 @@ class TripPreferenceResponse(BaseModel):
     class Config:
         from_attributes = True
 
-# data received when a customer creates an itinerary
+
+# ITINERARY CREATION
+
 class ItineraryCreate(BaseModel):
     preference_id: int | None = None
     title: str = Field(min_length=2, max_length=150)
@@ -99,6 +128,8 @@ class ItineraryCreate(BaseModel):
     itinerary_details: dict[str, Any] | None = None
     generation_source: str | None = None
 
+
+# ITINERARY RESPONSE
 
 class ItineraryResponse(BaseModel):
     id: int

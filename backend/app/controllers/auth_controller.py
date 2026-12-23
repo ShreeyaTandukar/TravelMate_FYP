@@ -1,22 +1,38 @@
-from fastapi import HTTPException
+
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from ..schemas.schema import Register, Login
-from ..services.auth_service import register, login_user
+from ..schemas.schema import (
+    Register,
+    Login,
+    HotelAdminRegisterRequest,
+    ReceptionistRegisterRequest
+)
+
+from ..services.auth_service import (
+    register,
+    login_user,
+    register_hotel_admin,
+    register_receptionist
+)
+
 from ..models.user import User
 from ..security import verify_token, create_token
 
-#customer registration controller
+
+# CUSTOMER REGISTRATION
 def register_controller(data: Register, db: Session):
-    user = register(data,db)
+
+    user = register(data, db)
 
     if user is None:
         raise HTTPException(
-            status_code = 400,
-            detail= "Email is already registered"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email is already registered."
         )
+
     return {
-        "message" : "Registration successful!",
+        "message": "Registration successful!",
         "user": {
             "id": user.id,
             "full_name": user.full_name,
@@ -24,63 +40,115 @@ def register_controller(data: Register, db: Session):
             "role": user.role
         }
     }
-#Customer login controller
+
+
+# HOTEL ADMIN REGISTRATION
+def hotel_admin_register_controller(
+    data: HotelAdminRegisterRequest,
+    db: Session
+):
+
+    user = register_hotel_admin(data, db)
+
+    return {
+        "message": "Hotel Admin registration submitted successfully. Please wait for Overall Admin approval.",
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "email": user.email,
+            "requested_role": user.requested_role,
+            "account_status": user.account_status
+        }
+    }
+
+
+# HOTEL RECEPTIONIST REGISTRATION
+def receptionist_register_controller(
+    data: ReceptionistRegisterRequest,
+    db: Session
+):
+
+    user = register_receptionist(data, db)
+
+    return {
+        "message": "Receptionist registration submitted successfully. Please wait for Hotel Admin approval.",
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "email": user.email,
+            "requested_role": user.requested_role,
+            "account_status": user.account_status
+        }
+    }
+
+
+# USER LOGIN
 def login_controller(data: Login, db: Session):
-    result = login_user(data,db)
-    if result is None: 
+
+    result = login_user(data, db)
+
+    if result is None:
         raise HTTPException(
-            status_code=401,
-            detail = "Invalid email or password"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password."
         )
+
     if result.get("error") == "pending_approval":
         raise HTTPException(
-            status_code = 403,
-            detail = "Your account is waiting for admin approval"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is waiting for admin approval."
         )
+
     if result.get("error") == "registration_rejected":
         raise HTTPException(
-            status_code=403,
-            detail= "Your registration was rejected"
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your registration was rejected."
         )
+
     if result.get("error") == "account_locked":
         raise HTTPException(
-            status_code=423,
-            detail= "Too many incorrect attempts. Your account is temporarily locked for 15 minutes."
+            status_code=status.HTTP_423_LOCKED,
+            detail="Too many incorrect attempts. Your account is temporarily locked for 15 minutes."
         )
+
     return result
-# Refresh access token
-def refresh_token_controller(refresh_token: str, db:Session):
-    #verify refresh token
-    payload = verify_token(refresh_token,"refresh")
+
+
+# REFRESH ACCESS TOKEN
+def refresh_token_controller(
+    refresh_token: str,
+    db: Session
+):
+
+    payload = verify_token(refresh_token, "refresh")
 
     if payload is None:
         raise HTTPException(
-            status_code=401,
-            detail= "Session expired. Please log in again"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired. Please log in again."
         )
-    #Get user ID from token
+
     user_id = int(payload["sub"])
 
-    #find user
     user = db.query(User).filter(
         User.id == user_id
     ).first()
 
     if not user:
         raise HTTPException(
-            status_code=401,
-            detail="User account not found"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found."
         )
-    if user.account_status in ["pending","rejected"]:
+
+    if user.account_status in ["pending", "rejected"]:
         raise HTTPException(
-            status_code = 403,
-            detail = "Your account is not approved."
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is not approved."
         )
-    #generate new access token
+
     new_access_token = create_token(user.id)
-    return{
-        "access_token":new_access_token,
+
+    return {
+        "access_token": new_access_token,
         "token_type": "bearer"
     }
-    
-    
