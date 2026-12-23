@@ -9,6 +9,7 @@ from .routes.auth_routes import router as auth_router
 from .routes.trip_preference_route import router as trip_preference_router
 from .routes.itinerary import router as itinerary_router
 from .routes import destination_routes
+from .routes.booking_routes import router as booking_router
 
 
 # Create database tables
@@ -36,6 +37,7 @@ app.include_router(auth_router)
 app.include_router(trip_preference_router)
 app.include_router(itinerary_router)
 app.include_router(destination_routes.router)
+app.include_router(booking_router)
 
 
 @app.get("/")
