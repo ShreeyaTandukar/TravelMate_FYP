@@ -5,3 +5,14 @@ from .itinerary import Itinerary
 from .itinerary_day import ItineraryDay
 from .trip_expenses import TripExpense
 from .packing_list import PackingList
+from .packing_item import PackingItem
+from .attraction import Attraction
+from .destination_weather import DestinationWeather
+from .accommodation import Accommodation
+from .hotel_staff import HotelStaff
+from .room import Room
+from .booking import Booking
+from .payment import Payment
+from .activity import Activity
+from .activity_schedule import ActivitySchedule
+from .destination_img import DestinationImage
