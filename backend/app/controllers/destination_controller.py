@@ -32,10 +32,14 @@ def create_destination(
     new_destination = Destination(
         name=destination_name,
         location=data.location,
+        province=data.province,
         description=data.description,
         image=data.image,
         region=data.region,
         best_season=data.best_season,
+        climate_type=data.climate_type,
+        scenery_score = data.scenery_score,
+        ideal_for_tags = data.ideal_for_tags,
         estimated_cost=data.estimated_cost,
         is_active=data.is_active,
         is_hidden_gem=data.is_hidden_gem

@@ -1,16 +1,36 @@
 
 from sqlalchemy.orm import Session
+from fastapi import HTTPException, status
 
 from ..models.user import User
+from ..models.role import Role
 from ..schemas.schema import Register, Login, AdminRegisterRequest
+
 from ..security import (
     hash_password,
     verifypassword,
     create_token,
-    create_refresh_token,
-    verify_token
+    create_refresh_token
 )
-from datetime import datetime, timedelta,timezone
+
+from datetime import datetime, timedelta, timezone
+
+
+# HELPER: Find a role using its name
+def get_role_by_name(role_name: str, db: Session):
+
+    role = db.query(Role).filter(
+        Role.role_name == role_name
+    ).first()
+
+    if not role:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Role '{role_name}' is not configured."
+        )
+
+    return role
+
 
 # CUSTOMER REGISTRATION
 def register(data: Register, db: Session):
@@ -23,24 +43,26 @@ def register(data: Register, db: Session):
     if existing_email:
         return None
 
-    # Hash the password
+    # Find customer role
+    customer_role = get_role_by_name("customer", db)
+
+    # Hash password
     hashed_password = hash_password(data.password)
 
-    # Create new customer
+    # Create customer with role relationship
     new_user = User(
         full_name=data.full_name,
         email=data.email,
         password_hash=hashed_password,
-        role="customer"
+        role="customer",
+        role_id=customer_role.role_id
     )
 
-    # Save customer in database
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
 
     return new_user
-
 
 
 # USER LOGIN
@@ -51,12 +73,13 @@ def login_user(data: Login, db: Session):
         User.email == data.email
     ).first()
 
-    # Check whether email exists
     if not user:
         return None
 
-    # Get current time (UTC, stored as naive datetime)
-    current_time = datetime.now(timezone.utc).replace(tzinfo=None)
+    # Get current time
+    current_time = datetime.now(
+        timezone.utc
+    ).replace(tzinfo=None)
 
     # CHECK ACCOUNT LOCK
     if user.locked_until:
@@ -68,11 +91,9 @@ def login_user(data: Login, db: Session):
             }
 
         else:
-            # Lock period has expired
             user.failed_login_attempts = 0
             user.locked_until = None
             db.commit()
-            
 
     # CHECK PASSWORD
     if not verifypassword(
@@ -80,13 +101,14 @@ def login_user(data: Login, db: Session):
         user.password_hash
     ):
 
-        # Increase failed attempts
         user.failed_login_attempts += 1
 
         # Lock after 5 incorrect attempts
         if user.failed_login_attempts >= 5:
 
-            user.locked_until = current_time + timedelta(minutes=15)
+            user.locked_until = (
+                current_time + timedelta(minutes=15)
+            )
 
             db.commit()
 
@@ -96,7 +118,6 @@ def login_user(data: Login, db: Session):
             }
 
         db.commit()
-
         return None
 
     # CHECK ACCOUNT APPROVAL STATUS
@@ -106,28 +127,28 @@ def login_user(data: Login, db: Session):
     if user.account_status == "rejected":
         return {"error": "registration_rejected"}
 
-    # SUCCESSFUL LOGIN: Reset failed attempts
+    # SUCCESSFUL LOGIN
     user.failed_login_attempts = 0
     user.locked_until = None
 
     db.commit()
-    #generate access and refresh tokens
+
+    # Generate tokens
     access_token = create_token(user.id)
     refresh_token = create_refresh_token(user.id)
-    return{
-            "access_token":access_token,
-            "refresh_token": refresh_token,
-            "token_type": "bearer",
-            "user": {
-                "id": user.id,
-                "full_name": user.full_name,
-                "email": user.email,
-                "role": user.role
-            }
+
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "user": {
+            "id": user.id,
+            "full_name": user.full_name,
+            "email": user.email,
+            "role": user.role,
+            "role_id": user.role_id
         }
-
-   
-
+    }
 
 
 # ADMIN REGISTRATION REQUEST
@@ -144,15 +165,36 @@ def request_admin_registration(
     if existing_user:
         return None
 
-    # Hash the password
+    # Only allow requests for roles that require approval.
+    # Overall admin accounts must be created through a
+    # controlled administrative process.
+    requested_role = data.requested_role.strip().lower()
+
+    if requested_role not in [
+        "hotel_admin",
+        "hotel_receptionist"
+    ]:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This role cannot be requested through registration."
+        )
+
+    # Find requested role
+    role_details = get_role_by_name(
+        requested_role,
+        db
+    )
+
+    # Hash password
     hashed_password = hash_password(data.password)
 
-    # Create admin registration request
+    # Create pending registration
     new_user = User(
         full_name=data.full_name,
         email=data.email,
         password_hash=hashed_password,
-        role=data.requested_role,
+        role=requested_role,
+        role_id=role_details.role_id,
         account_status="pending"
     )
 

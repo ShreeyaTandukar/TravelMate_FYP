@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 import '../components/destination_details/destination_image_gallery.dart';
@@ -50,25 +51,30 @@ class DestinationDetailPage extends StatefulWidget {
   });
 
   @override
-  State<DestinationDetailPage> createState() => _DestinationDetailPageState();
+  State<DestinationDetailPage> createState() =>
+      _DestinationDetailPageState();
 }
 
-class _DestinationDetailPageState extends State<DestinationDetailPage> {
+class _DestinationDetailPageState
+    extends State<DestinationDetailPage> {
+
   int selectedIndex = 0;
   bool isFavourite = false;
 
   // Layout constants
   static const double _heroHeight = 280;
-  static const double _sheetTop = 250; // sheet overlaps the photo by 30px
+  static const double _sheetTop = 250;
   static const double _heartSize = 46;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3E9),
+
       appBar: AppBar(
         backgroundColor: const Color(0xFFF7F3E9),
         elevation: 0,
+
         leading: IconButton(
           icon: const Icon(
             Icons.arrow_back_ios_new,
@@ -76,6 +82,7 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
           ),
           onPressed: () => Navigator.pop(context),
         ),
+
         title: const Text(
           'Destination Details',
           style: TextStyle(
@@ -85,25 +92,32 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
           ),
         ),
       ),
+
       body: SingleChildScrollView(
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-            // Hero image (behind everything)
+
+            // Hero image
             SizedBox(
               height: _heroHeight,
               width: double.infinity,
+
               child: DestinationImage(
                 images: widget.images,
                 selectedIndex: selectedIndex,
               ),
             ),
 
-            // White sheet, overlapping the bottom of the hero image
+            // White content sheet
             Padding(
-              padding: const EdgeInsets.only(top: _sheetTop),
+              padding: const EdgeInsets.only(
+                top: _sheetTop,
+              ),
+
               child: Container(
                 width: double.infinity,
+
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(
@@ -111,37 +125,60 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
                     topRight: Radius.circular(28),
                   ),
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+
+                padding: const EdgeInsets.fromLTRB(
+                  20, 18, 20, 24,
+                ),
+
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Thumbnail gallery: full width, inside the sheet
+
+                    // Destination thumbnail gallery
                     Container(
                       height: 76,
                       width: double.infinity,
+
                       padding: const EdgeInsets.all(7),
+
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(13),
+
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.18),
+                            color: Colors.black.withValues(
+                              alpha: 0.18,
+                            ),
                             blurRadius: 9,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
+
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
+
                         itemCount: widget.images.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 9),
+
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: 9),
+
                         itemBuilder: (context, index) {
+
                           return GestureDetector(
-                            onTap: () => setState(() => selectedIndex = index),
+                            onTap: () {
+                              setState(() {
+                                selectedIndex = index;
+                              });
+                            },
+
                             child: Container(
                               width: 78,
+
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
+
                                 border: Border.all(
                                   color: selectedIndex == index
                                       ? const Color(0xFF174A6E)
@@ -149,11 +186,15 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
                                   width: 2,
                                 ),
                               ),
+
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
-                                child: Image.asset(
-                                  widget.images[index],
-                                  fit: BoxFit.cover,
+
+                                // Supports local assets and network images
+                                child: DestinationPhoto(
+                                  image: widget.images[index],
+                                  height: double.infinity,
+                                  width: double.infinity,
                                 ),
                               ),
                             ),
@@ -177,6 +218,7 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
                     // Popular attractions
                     PopularAttraction(
                       attractions: widget.attractions,
+
                       onAttractionTap: (attraction) {
                         // Attraction navigation will be added later.
                       },
@@ -220,28 +262,42 @@ class _DestinationDetailPageState extends State<DestinationDetailPage> {
               ),
             ),
 
-            // Favourite heart, centered on the sheet's top edge
+            // Favourite heart button
             Positioned(
               top: _sheetTop - (_heartSize / 2),
               right: 18,
+
               child: GestureDetector(
-                onTap: () => setState(() => isFavourite = !isFavourite),
+                onTap: () {
+                  setState(() {
+                    isFavourite = !isFavourite;
+                  });
+                },
+
                 child: Container(
                   height: _heartSize,
                   width: _heartSize,
+
                   decoration: BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
+
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
+                        color: Colors.black.withValues(
+                          alpha: 0.15,
+                        ),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
+
                   child: Icon(
-                    isFavourite ? Icons.favorite : Icons.favorite_border,
+                    isFavourite
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+
                     color: const Color(0xFFB44336),
                     size: 25,
                   ),

@@ -37,7 +37,7 @@ def get_admin_user(
 def create_destinations(
     data: DestinationCreate,
     db: Session = Depends(get_db),
-    #admin: User = Depends(get_admin_user)
+    admin: User = Depends(get_admin_user)
 ):
     return create_destination(data,db)
 
@@ -50,7 +50,7 @@ def get_destinations(
 
 #get destination by ID
 @router.get("/{destination_id}", response_model=DestinationResponse)
-def get_destinations(
+def get_destination(
     destination_id : int,
     db: Session = Depends(get_db)
 ):
