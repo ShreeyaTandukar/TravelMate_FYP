@@ -59,3 +59,11 @@ def verify_token(token:str,expected_type: str):
         return payload
     except jwt.InvalidTokenError:
         return None
+def create_pending_token(user_id):
+    expired = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINS)
+    payload = {
+        "sub": str(user_id),
+        "exp": expired,
+        "type":"pending"
+    }
+    return jwt.encode(payload, SECRET_KEY,algorithm=ALGORITHM)

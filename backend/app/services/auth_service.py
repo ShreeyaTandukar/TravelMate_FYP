@@ -17,7 +17,8 @@ from ..security import (
     hash_password,
     verifypassword,
     create_token,
-    create_refresh_token
+    create_refresh_token,
+    create_pending_token
 )
 
 
@@ -204,28 +205,41 @@ def login_user(data: Login, db: Session):
 
         db.commit()
         return None
-
-    # Account approval checks
-    if user.account_status == "pending":
-        return {"error": "pending_approval"}
-
+    # reject registration that were not approved
     if user.account_status == "rejected":
         return {"error": "registration_rejected"}
-
-    # Successful login
+    #reset login attempts after successful password verification
     user.failed_login_attempts = 0
     user.locked_until = None
-
     db.commit()
-
+    #pending applicatants recieve a restricted token
+    if user.account_status == "pending":
+        if user.requested_role not in [
+            "hotel_admin",
+            "hotel_receiptionist"
+        ]:
+            return {"error":"pending_approval"}
+        pending_token = create_pending_token(user.id)
+        return{
+            "access_token": pending_token,
+            "token_type":"pending",
+            "user": {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "role": user.role,
+                "requested_role": user.requested_role,
+                "account_status": user.account_status
+            }
+        }
+    #Normal successful login
     access_token = create_token(user.id)
     refresh_token = create_refresh_token(user.id)
-
-    return {
+    return{
         "access_token": access_token,
         "refresh_token": refresh_token,
         "token_type": "bearer",
-        "user": {
+        "user":{
             "id": user.id,
             "full_name": user.full_name,
             "email": user.email,

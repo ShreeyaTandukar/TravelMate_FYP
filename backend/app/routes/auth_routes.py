@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from ..database import get_db
+from ..dependencies import get_current_pending_applicant
 
 from ..schemas.schema import (
     Register,
@@ -75,3 +76,18 @@ def refresh_token(
     db: Session = Depends(get_db)
 ):
     return refresh_token_controller(data.refresh_token, db)
+#check application status
+@router.get("/application-status")
+def application_status(
+    current_user =Depends(get_current_pending_applicant)
+):
+   return {
+    "message": "Application status retrieved successfully",
+    "user": {
+        "id": current_user.id,
+        "full_name": current_user.full_name,
+        "email": current_user.email,
+        "requested_role": current_user.requested_role,
+        "account_status": current_user.account_status
+    }
+}

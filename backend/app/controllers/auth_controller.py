@@ -85,18 +85,16 @@ def receptionist_register_controller(
 # USER LOGIN
 def login_controller(data: Login, db: Session):
 
+    res
+# USER LOGIN
+def login_controller(data: Login, db: Session):
+
     result = login_user(data, db)
 
     if result is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password."
-        )
-
-    if result.get("error") == "pending_approval":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is waiting for admin approval."
         )
 
     if result.get("error") == "registration_rejected":
@@ -112,6 +110,7 @@ def login_controller(data: Login, db: Session):
         )
 
     return result
+
 
 
 # REFRESH ACCESS TOKEN

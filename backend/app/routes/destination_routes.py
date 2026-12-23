@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..dependencies import get_current_user
+from ..dependencies import get_current_admin
 from ..models.user import User
 from ..schemas.destination import (
     DestinationCreate,
@@ -22,22 +22,13 @@ router = APIRouter(
     tags=["Destinations"]
 )
 
-#Admin authorization
-def get_admin_user(
-        current_users: User = Depends(get_current_user)
-):
-    if current_users.role !="overall_admin":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only admin can manage destinations."
-        )
-    return current_users
+
 # creating destination
 @router.post("/",response_model=DestinationResponse)
 def create_destinations(
     data: DestinationCreate,
     db: Session = Depends(get_db),
-    admin: User = Depends(get_admin_user)
+    admin: User = Depends(get_current_admin)
 ):
     return create_destination(data,db)
 
@@ -62,7 +53,7 @@ def update_destinations(
     destination_id: int,
     data: DestinationUpdate,
     db: Session = Depends(get_db),
-    admin: User = Depends(get_admin_user)
+    admin: User = Depends(get_current_admin)
 ):
     return update_destination(destination_id,data,db)
 
@@ -71,6 +62,6 @@ def update_destinations(
 def deactivate_destinations(
     destination_id: int,
     db: Session = Depends(get_db),
-    admin: User = Depends(get_admin_user)
+    admin: User = Depends(get_current_admin)
 ):
     return deactivate_destination(destination_id,db)

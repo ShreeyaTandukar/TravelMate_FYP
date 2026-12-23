@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from ..models.itinerary import Itinerary
 from ..models.user import User
 from ..schemas.schema import ItineraryCreate
+from ..models.trip_preference import TripPreference
+from fastapi import HTTPException
 
 
 # Save a generated itinerary
@@ -12,6 +14,17 @@ def save_itinerary(
     db: Session,
     current_user: User
 ):
+    #Verify that the preference belongs to the logged in customer
+    if data.preference_id is not None:
+        preference = db.query(TripPreference).filter(
+            TripPreference.id == data.preference_id,
+            TripPreference.user_id == current_user.id
+        ).first()
+        if preference is None:
+            raise HTTPException(
+                status_code=404,
+                detail= "Trip prefernece not found"
+            )
     itinerary = Itinerary(
         user_id=current_user.id,
         preference_id=data.preference_id,

@@ -119,3 +119,72 @@ def get_current_customer(
     )
 ):
     return current_user
+
+# Get the accommodation assigned to the logged-in hotel staff member
+def get_current_staff_accommodation(
+    current_user: User = Depends(
+        require_roles("hotel_admin", "hotel_receptionist")
+    ),
+    db: Session = Depends(get_db)
+):
+    from .models.hotel_staff import HotelStaff
+
+    # Find the active hotel assignment for this user
+    staff_assignment = db.query(HotelStaff).filter(
+        HotelStaff.user_id == current_user.id,
+        HotelStaff.is_active == True
+    ).first()
+
+    if staff_assignment is None:
+        raise HTTPException(
+            status_code=403,
+            detail="You are not assigned to an active accommodation"
+        )
+
+    return staff_assignment.accommodation_id
+def get_current_pending_applicant(
+        credentials: HTTPAuthorizationCredentials = Depends(bearer_schema),
+        db: Session = Depends(get_db)
+):
+    token = credentials.credentials
+    payload = verify_token(token,"pending")
+    if payload is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired pending token"
+        )
+    user_id = payload.get("sub")
+    if not user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid token payload"
+        )
+    try:
+        user_id = int(user_id)
+    except (ValueError,TypeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid user ID in token"
+        )
+    user = db.query(User).filter(
+        User.id == user_id
+    ).first()
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found"
+        )
+    if user.account_status !="pending":
+        raise HTTPException(
+            status_code=403,
+            detail="Your application is no longer pending"
+        )
+    if user.requested_role not in [
+        "hotel_admin",
+        "hotel_receptionist"
+    ]:
+        raise HTTPException(
+            status_code=403,
+            detail="This account cannot access application status"
+        )
+    return user
