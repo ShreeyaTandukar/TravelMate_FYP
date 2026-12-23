@@ -1,5 +1,5 @@
 
-from datetime import datetime
+from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, Field, model_validator
 from typing import Literal
 
@@ -49,11 +49,41 @@ class AdminRegisterRequest(BaseModel):
         if self.password != self.confirm_password:
             raise ValueError("Passwords do not match")
         return self
-    #Data received when a customer submits trip preferences
 
+
+# Data received when a customer submits trip preferences
 class TripPreferenceCreate(BaseModel):
     trip_type: str
     budget: str
     duration: str
     travel_with: str
     season: str
+
+    preferred_destination: str | None = None
+    start_date: date | None = None
+    duration_days: int | None = None
+    preferred_activities: str | None = None
+    travel_interests: str | None = None
+
+
+# Data returned when trip preferences are retrieved
+class TripPreferenceResponse(BaseModel):
+    id: int
+    user_id: int
+
+    trip_type: str
+    budget: str
+    duration: str
+    travel_with: str
+    season: str
+
+    preferred_destination: str | None = None
+    start_date: date | None = None
+    duration_days: int | None = None
+    preferred_activities: str | None = None
+    travel_interests: str | None = None
+
+    created_at: datetime | None = None
+
+    class Config:
+        from_attributes = True
