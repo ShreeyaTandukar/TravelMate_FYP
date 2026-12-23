@@ -2,6 +2,7 @@
 from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, Field, model_validator
 from typing import Literal
+from typing import Any
 
 
 # Data received when a user registers
@@ -84,6 +85,33 @@ class TripPreferenceResponse(BaseModel):
     travel_interests: str | None = None
 
     created_at: datetime | None = None
+
+    class Config:
+        from_attributes = True
+
+# data received when a customer creates an itinerary
+class ItineraryCreate(BaseModel):
+    preference_id: int | None = None
+    title: str = Field(min_length=2, max_length=150)
+    start_date: date
+    end_date: date
+    total_budget: float | None = None
+    itinerary_details: dict[str, Any] | None = None
+    generation_source: str | None = None
+
+
+class ItineraryResponse(BaseModel):
+    id: int
+    user_id: int
+    preference_id: int | None = None
+    title: str
+    start_date: date
+    end_date: date
+    total_budget: float | None = None
+    itinerary_details: dict[str, Any] | None = None
+    generation_source: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     class Config:
         from_attributes = True
