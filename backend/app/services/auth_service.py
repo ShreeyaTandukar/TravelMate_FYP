@@ -12,6 +12,7 @@ from ..schemas.schema import (
     HotelAdminRegisterRequest,
     ReceptionistRegisterRequest
 )
+from ..models.hotel_staff import HotelStaff
 
 from ..security import (
     hash_password,
@@ -216,7 +217,7 @@ def login_user(data: Login, db: Session):
     if user.account_status == "pending":
         if user.requested_role not in [
             "hotel_admin",
-            "hotel_receiptionist"
+            "hotel_receptionist"
         ]:
             return {"error":"pending_approval"}
         pending_token = create_pending_token(user.id)
@@ -247,3 +248,90 @@ def login_user(data: Login, db: Session):
             "role_id": user.role_id
         }
     }
+def review_staff_application(
+        application_id:int,
+        decision: str,
+        reviewer: User,
+        db: Session
+):
+    #find the pending applicant
+    applicant = db.query(User).filter(
+        User.id == application_id
+    ).first()
+    if applicant is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Application not found"
+        )
+    if applicant.account_status !="pending":
+        raise HTTPException(
+            status_code=400,
+            detail= "This application has already been reviewed"
+        )
+    #determin which application the reviewer can handle
+    if reviewer.role == "overall_admin":
+        if applicant.requested_role != "hotel_admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Overall admin can only review hotel admin applicants."
+            )
+    elif reviewer.role == "hotel_admin":
+        if applicant.requested_role !="hotel_receptionist":
+            raise HTTPException(
+                status_code=403,
+                detail="Hotel Admin only review Receptionist applications."
+            )
+        #find the reviwer's assigned accommodation
+        reviewer_assignment = db.query(HotelStaff).filter(
+            HotelStaff.user_id == reviewer.id,
+            HotelStaff.is_active == True
+        ).first()
+        if reviewer_assignment is None:
+            raise HTTPException(
+                status_code=403,
+                detail="You are not assigned to an active accommodation."
+             )
+        #ensure the receptionist applied to this same accommodation
+        if applicant.requested_accommodation_id != reviewer_assignment.accommodation_id:
+            raise HTTPException(
+                status_code=403,
+                detail="You cannot review applications for another accommodation."
+            )
+    else:
+        raise HTTPException(
+            status_code=403,
+            detail="you are not allowed to review applications."
+         )
+    #validate the decision
+    if decision not in ["approve","reject"]:
+        raise HTTPException(
+            status_code=400,
+            detail="decision must be approved or reject"
+        )
+    #reject application
+    if decision == "reject":
+        applicant.account_status = "rejected"
+        db.commit()
+        db.refresh(applicant)
+        return applicant
+    #approve applicantion
+    requested_role = applicant.requested_role
+    role = get_role_by_name(requested_role,db)
+    if applicant.requested_accommodation_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Applicant has no accommodation assigned"
+        )
+    applicant.role = requested_role
+    applicant.role_id = role.role_id
+    applicant.account_status = "active"
+    #create hotel staff assignment
+    staff_assignment = HotelStaff(
+        user_id=applicant.id,
+        accommodation_id = applicant.requested_accommodation_id,
+        is_active = True
+    )
+    db.add(staff_assignment)
+    db.commit()
+    db.refresh(applicant)
+    return applicant

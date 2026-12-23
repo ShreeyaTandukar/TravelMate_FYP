@@ -13,7 +13,8 @@ from ..services.auth_service import (
     register,
     login_user,
     register_hotel_admin,
-    register_receptionist
+    register_receptionist,
+    review_staff_application
 )
 
 from ..models.user import User
@@ -150,4 +151,31 @@ def refresh_token_controller(
     return {
         "access_token": new_access_token,
         "token_type": "bearer"
+    }
+#review hotel staff application
+def review_staff_application_controller(
+        application_id: int,
+        decision: str,
+        reviewer: User,
+        db: Session
+):
+    applicant = review_staff_application(
+        application_id = application_id,
+        decision = decision,
+        reviewer=reviewer,
+        db=db
+    )
+    return{
+        "message":(
+            "Application approved sucessfully."
+            if decision == "approve"
+            else "application rejected successfully"
+        ),
+        "user": {
+            "id": applicant.id,
+            "full_name": applicant.full_name,
+            "email":applicant.email,
+            "requested_role": applicant.requested_role,
+            "account_status": applicant.account_status
+        }
     }

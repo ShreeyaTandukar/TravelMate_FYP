@@ -4,13 +4,15 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 
 from ..database import get_db
-from ..dependencies import get_current_pending_applicant
+from ..dependencies import get_current_pending_applicant,require_roles
+from ..models.user import User
 
 from ..schemas.schema import (
     Register,
     Login,
     HotelAdminRegisterRequest,
-    ReceptionistRegisterRequest
+    ReceptionistRegisterRequest,
+    StaffApplicationReviewRequest
 )
 
 from ..controllers.auth_controller import (
@@ -18,7 +20,8 @@ from ..controllers.auth_controller import (
     hotel_admin_register_controller,
     receptionist_register_controller,
     login_controller,
-    refresh_token_controller
+    refresh_token_controller,
+    review_staff_application_controller
 )
 
 
@@ -91,3 +94,20 @@ def application_status(
         "account_status": current_user.account_status
     }
 }
+
+# REVIEW HOTEL STAFF APPLICATION
+@router.post("/applications/{application_id}/review")
+def review_application(
+    application_id: int,
+    data: StaffApplicationReviewRequest,
+    reviewer: User = Depends(
+        require_roles("overall_admin", "hotel_admin")
+    ),
+    db: Session = Depends(get_db)
+):
+    return review_staff_application_controller(
+        application_id=application_id,
+        decision=data.decision,
+        reviewer=reviewer,
+        db=db
+    )

@@ -1,7 +1,7 @@
 
 from datetime import datetime, date
 from pydantic import BaseModel, EmailStr, Field, model_validator
-from typing import Any
+from typing import Any, Literal
 
 
 # CUSTOMER REGISTRATION
@@ -146,3 +146,6 @@ class ItineraryResponse(BaseModel):
 
     class Config:
         from_attributes = True
+#hotel staff application review
+class StaffApplicationReviewRequest(BaseModel):
+    decision: Literal["approve","reject"]
