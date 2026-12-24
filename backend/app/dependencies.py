@@ -9,7 +9,7 @@ from .models.user import User
 
 
 # Extract the Bearer token
-bearer_schema = HTTPBearer()
+bearer_schema = HTTPBearer(auto_error= False)
 
 
 # AUTHENTICATION: Get the currently logged-in user
@@ -17,6 +17,11 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_schema),
     db: Session = Depends(get_db)
 ):
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication credentials are required"
+        )
 
     token = credentials.credentials
 
@@ -146,6 +151,8 @@ def get_current_pending_applicant(
         credentials: HTTPAuthorizationCredentials = Depends(bearer_schema),
         db: Session = Depends(get_db)
 ):
+    if credentials is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication credential are required")
     token = credentials.credentials
     payload = verify_token(token,"pending")
     if payload is None:

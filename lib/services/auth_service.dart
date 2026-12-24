@@ -252,4 +252,84 @@ class AuthService {
       data['detail'] ?? 'Failed to save trip preferences.',
     );
   }
+  
+  // HOTEL ADMIN REGISTRATION
+  Future<Map<String, dynamic>> registerHotelAdmin({
+    required String fullName,
+    required String email,
+    required String password,
+    required String confirmPassword,
+    required int accommodationId,
+    required String contactNumber,
+    required String verificationDetails,
+  }) async {
+    final url = Uri.parse('$baseUrl/auth/register/hotel-admin');
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'full_name': fullName,
+        'email': email,
+        'password': password,
+        'confirm_password': confirmPassword,
+        'accommodation_id': accommodationId,
+        'contact_number': contactNumber,
+        'verification_details': verificationDetails,
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'Hotel Admin registration failed.',
+    );
+  }
+
+  // HOTEL RECEPTIONIST REGISTRATION
+  Future<Map<String, dynamic>> registerReceptionist({
+    required String fullName,
+    required String email,
+    required String password,
+    required String confirmPassword,
+    required int accommodationId,
+    required String contactNumber,
+  }) async {
+    final url = Uri.parse('$baseUrl/auth/register/receptionist');
+
+    final response = await http.post(
+      url,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'full_name': fullName,
+        'email': email,
+        'password': password,
+        'confirm_password': confirmPassword,
+        'accommodation_id': accommodationId,
+        'contact_number': contactNumber,
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200 ||
+        response.statusCode == 201) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'Receptionist registration failed.',
+    );
+  }
+
 }
+

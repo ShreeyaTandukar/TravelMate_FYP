@@ -114,12 +114,12 @@ def login_controller(data: Login, db: Session):
 
 
 
+
 # REFRESH ACCESS TOKEN
 def refresh_token_controller(
     refresh_token: str,
     db: Session
 ):
-
     payload = verify_token(refresh_token, "refresh")
 
     if payload is None:
@@ -140,10 +140,10 @@ def refresh_token_controller(
             detail="User account not found."
         )
 
-    if user.account_status in ["pending", "rejected"]:
+    if user.account_status != "active":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is not approved."
+            detail="Your account is not active."
         )
 
     new_access_token = create_token(user.id)
@@ -152,6 +152,7 @@ def refresh_token_controller(
         "access_token": new_access_token,
         "token_type": "bearer"
     }
+
 #review hotel staff application
 def review_staff_application_controller(
         application_id: int,

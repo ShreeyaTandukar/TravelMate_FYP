@@ -27,12 +27,20 @@ class _LoginState extends State<Login>
   final passwordController = TextEditingController();
   final nameController = TextEditingController();
   final confirmPasswordController = TextEditingController();
-  final AuthService authService = AuthService();
-  bool isLoading = false;
 
-  // Screen states
+  // Hotel staff controllers
+  final accommodationIdController = TextEditingController();
+  final contactNumberController = TextEditingController();
+  final verificationDetailsController = TextEditingController();
+
+  final AuthService authService = AuthService();
+
+  bool isLoading = false;
   bool isLogin = true;
   bool hidePassword = true;
+
+  // Selected registration account type
+  String selectedAccountType = 'customer';
 
   // Animation
   late AnimationController animations;
@@ -69,87 +77,297 @@ class _LoginState extends State<Login>
   @override
   void dispose() {
     animations.dispose();
+
     emailController.dispose();
     passwordController.dispose();
     nameController.dispose();
     confirmPasswordController.dispose();
+
+    accommodationIdController.dispose();
+    contactNumberController.dispose();
+    verificationDetailsController.dispose();
+
     super.dispose();
   }
 
-  // Login and registration button
-  Future<void> submitForm() async{
+  // Show message
+  void showMessage(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor:
+            isError ? Colors.red.shade700 : AppColors.primary,
+      ),
+    );
+  }
 
-    //validation
-    if(emailController.text.trim().isEmpty ||passwordController.text.isEmpty){
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your email and password'),
+  // Registration account card
+  Widget buildAccountCard({
+    required String title,
+    required String description,
+    required String value,
+    required IconData icon,
+  }) {
+    final isSelected = selectedAccountType == value;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            selectedAccountType = value;
+          });
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 7,
+            vertical: 13,
+          ),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.08)
+                : const Color(0xFFF8F9FB),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : Colors.grey.shade300,
+              width: isSelected ? 1.7 : 1,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                size: 24,
+                color: isSelected
+                    ? AppColors.primary
+                    : Colors.grey.shade600,
+              ),
+              const SizedBox(height: 7),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? AppColors.primary
+                      : Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                description,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 9,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Icon(
+                isSelected
+                    ? Icons.check_circle
+                    : Icons.circle_outlined,
+                size: 15,
+                color: isSelected
+                    ? AppColors.primary
+                    : Colors.grey.shade400,
+              ),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+  }
+
+  // Login and registration
+  Future<void> submitForm() async {
+    if (emailController.text.trim().isEmpty ||
+        passwordController.text.isEmpty) {
+      showMessage('Please enter your email and password.');
       return;
     }
-    if(!isLogin){
-      if(nameController.text.trim().isEmpty){
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Please enter your full name."),),
-        );
+
+    if (!isLogin) {
+      if (nameController.text.trim().isEmpty) {
+        showMessage('Please enter your full name.');
         return;
       }
-      if(passwordController.text != confirmPasswordController.text){
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Password do not match.'),),
-        );
+
+      if (passwordController.text !=
+          confirmPasswordController.text) {
+        showMessage('Passwords do not match.');
         return;
+      }
+
+      if (passwordController.text.length < 8) {
+        showMessage('Password must contain at least 8 characters.');
+        return;
+      }
+
+      if (selectedAccountType != 'customer') {
+        if (accommodationIdController.text.trim().isEmpty ||
+            contactNumberController.text.trim().isEmpty) {
+          showMessage(
+            'Please enter your accommodation ID and contact number.',
+          );
+          return;
+        }
+
+        final accommodationId =
+            int.tryParse(accommodationIdController.text.trim());
+
+        if (accommodationId == null || accommodationId <= 0) {
+          showMessage('Please enter a valid accommodation ID.');
+          return;
+        }
+
+        if (contactNumberController.text.trim().length < 7) {
+          showMessage('Please enter a valid contact number.');
+          return;
+        }
+
+        if (selectedAccountType == 'hotel_admin' &&
+            verificationDetailsController.text.trim().length < 10) {
+          showMessage(
+            'Please provide at least 10 characters of verification details.',
+          );
+          return;
+        }
       }
     }
+
     setState(() {
       isLoading = true;
     });
+
     try {
-      if(isLogin){
+      if (isLogin) {
         final logged = await authService.login(
           email: emailController.text.trim(),
           password: passwordController.text,
-          );
-          if(!mounted) return;
+        );
 
-          //navigation after sucessful login
-          Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (context) => const CustomerChoice(),),);
-      } else{
-        final logged = await authService.register(
-          fullName:nameController.text.trim(),
-          email: emailController.text.trim(), 
-          password: passwordController.text, 
-          confirmPassword: confirmPasswordController.text,);
-          if(!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                logged['message'] ?? 'Registration successful!',
+        if (!mounted) return;
+
+        // Pending hotel staff application
+        if (logged['token_type'] == 'pending') {
+          showMessage(
+            logged['message'] ??
+                'Your application is awaiting approval.',
+          );
+          return;
+        }
+
+        // Identify logged-in user's role
+        final user = logged['user'];
+        final role = user is Map
+            ? user['role']?.toString()
+            : logged['user_role']?.toString();
+
+        // Role-based navigation
+        switch (role) {
+          case 'customer':
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const CustomerChoice(),
+              ),
+            );
+            break;
+
+          case 'hotel_admin':
+            showMessage(
+              'Hotel Admin dashboard will be connected next.',
+            );
+            break;
+
+          case 'hotel_receptionist':
+            showMessage(
+              'Receptionist dashboard will be connected next.',
+            );
+            break;
+
+          case 'overall_admin':
+            showMessage(
+              'Overall Admin dashboard will be connected next.',
+            );
+            break;
+
+          default:
+            showMessage(
+              'Unable to identify your account role.',
+              isError: true,
+            );
+        }
+      } else {
+        final fullName = nameController.text.trim();
+        final email = emailController.text.trim();
+        final password = passwordController.text;
+        final confirmPassword = confirmPasswordController.text;
+
+        late Map<String, dynamic> result;
+
+        if (selectedAccountType == 'customer') {
+          result = await authService.register(
+            fullName: fullName,
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword,
+          );
+        } else if (selectedAccountType == 'hotel_admin') {
+          result = await authService.registerHotelAdmin(
+            fullName: fullName,
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword,
+            accommodationId: int.parse(
+              accommodationIdController.text.trim(),
             ),
-              backgroundColor: AppColors.primary,
-
-            )
+            contactNumber: contactNumberController.text.trim(),
+            verificationDetails:
+                verificationDetailsController.text.trim(),
           );
-          //Switch to login after successful registration
-          setState((){
-            isLogin = true;
-            passwordController.clear();
-            confirmPasswordController.clear();
-          });
+        } else {
+          result = await authService.registerReceptionist(
+            fullName: fullName,
+            email: email,
+            password: password,
+            confirmPassword: confirmPassword,
+            accommodationId: int.parse(
+              accommodationIdController.text.trim(),
+            ),
+            contactNumber: contactNumberController.text.trim(),
+          );
+        }
+
+        if (!mounted) return;
+
+        final message = selectedAccountType == 'customer'
+            ? result['message'] ?? 'Registration successful!'
+            : result['message'] ??
+                'Your application has been submitted. Please wait for approval.';
+
+        showMessage(message.toString());
+
+        // Switch back to login
+        setState(() {
+          isLogin = true;
+          passwordController.clear();
+          confirmPasswordController.clear();
+        });
       }
-    } catch(e){
-      if(!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(
-          e.toString().replaceFirst('Exception:', ''),
-        ),
-        backgroundColor: Colors.red.shade700,
-        ),
+    } catch (e) {
+      if (!mounted) return;
+
+      showMessage(
+        e.toString().replaceFirst('Exception:', '').trim(),
+        isError: true,
       );
-    }finally {
-      if(mounted){
+    } finally {
+      if (mounted) {
         setState(() {
           isLoading = false;
         });
@@ -166,43 +384,27 @@ class _LoginState extends State<Login>
 
   // Forgot password
   void forgotPassword() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Password recovery will be added later.',
-        ),
-      ),
-    );
+    showMessage('Password recovery will be added later.');
   }
 
   // Guest button
   void continueAsGuest() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Guest exploration will be connected next.',
-        ),
-      ),
-    );
+    showMessage('Guest exploration will be connected next.');
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.primary,
-
       body: Stack(
         fit: StackFit.expand,
         children: [
-
           // Background image
           Image.asset(
             'assets/images/background.png',
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
-              return Container(
-                color: AppColors.primary,
-              );
+              return Container(color: AppColors.primary);
             },
           ),
 
@@ -218,15 +420,12 @@ class _LoginState extends State<Login>
                   horizontal: 23,
                   vertical: 20,
                 ),
-
                 child: FadeTransition(
                   opacity: fadeAnimation,
                   child: SlideTransition(
                     position: slideAnimation,
-
                     child: Column(
                       children: [
-
                         const SizedBox(height: 15),
 
                         // App logo
@@ -266,7 +465,7 @@ class _LoginState extends State<Login>
 
                         const SizedBox(height: 35),
 
-                        // Login card
+                        // Main authentication card
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(21),
@@ -281,11 +480,9 @@ class _LoginState extends State<Login>
                               ),
                             ],
                           ),
-
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-
                               // Login and signup tabs
                               Container(
                                 padding: const EdgeInsets.all(4),
@@ -293,10 +490,8 @@ class _LoginState extends State<Login>
                                   color: const Color(0xFFF0F3F7),
                                   borderRadius: BorderRadius.circular(13),
                                 ),
-
                                 child: Row(
                                   children: [
-
                                     AuthTabButton(
                                       title: 'Log In',
                                       isSelected: isLogin,
@@ -306,7 +501,6 @@ class _LoginState extends State<Login>
                                         });
                                       },
                                     ),
-
                                     AuthTabButton(
                                       title: 'Sign Up',
                                       isSelected: !isLogin,
@@ -322,9 +516,46 @@ class _LoginState extends State<Login>
 
                               const SizedBox(height: 25),
 
-                              // Full name - Signup only
+                              // Account type selection
                               if (!isLogin) ...[
+                                const AppFieldLabel(
+                                  title: 'Create Account As',
+                                ),
 
+                                const SizedBox(height: 10),
+
+                                Row(
+                                  children: [
+                                    buildAccountCard(
+                                      title: 'Customer',
+                                      description: 'Plan trips',
+                                      value: 'customer',
+                                      icon: Icons.person_outline,
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    buildAccountCard(
+                                      title: 'Hotel Admin',
+                                      description: 'Manage hotel',
+                                      value: 'hotel_admin',
+                                      icon: Icons.hotel_outlined,
+                                    ),
+
+                                    const SizedBox(width: 8),
+
+                                    buildAccountCard(
+                                      title: 'Receptionist',
+                                      description: 'Hotel staff',
+                                      value: 'receptionist',
+                                      icon: Icons.support_agent,
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 22),
+
+                                // Full name
                                 const AppFieldLabel(
                                   title: 'Full Name',
                                 ),
@@ -333,7 +564,7 @@ class _LoginState extends State<Login>
 
                                 CustomTextField(
                                   controller: nameController,
-                                  hintText: 'Enter your name',
+                                  hintText: 'Enter your full name',
                                   prefixIcon: Icons.person_outline,
                                 ),
 
@@ -361,7 +592,6 @@ class _LoginState extends State<Login>
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-
                                   const AppFieldLabel(
                                     title: 'Password',
                                   ),
@@ -383,7 +613,7 @@ class _LoginState extends State<Login>
 
                               const SizedBox(height: 8),
 
-                              // Password field
+                              // Password
                               CustomTextField(
                                 controller: passwordController,
                                 hintText: 'Enter your password',
@@ -401,9 +631,8 @@ class _LoginState extends State<Login>
                                 ),
                               ),
 
-                              // Confirm password
+                              // Additional registration fields
                               if (!isLogin) ...[
-
                                 const SizedBox(height: 19),
 
                                 const AppFieldLabel(
@@ -418,6 +647,102 @@ class _LoginState extends State<Login>
                                   prefixIcon: Icons.lock_outline,
                                   obscureText: true,
                                 ),
+
+                                // Hotel staff fields
+                                if (selectedAccountType != 'customer') ...[
+                                  const SizedBox(height: 19),
+
+                                  const AppFieldLabel(
+                                    title: 'Accommodation ID',
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  CustomTextField(
+                                    controller: accommodationIdController,
+                                    hintText: 'Enter your accommodation ID',
+                                    prefixIcon: Icons.hotel_outlined,
+                                    keyboardType: TextInputType.number,
+                                  ),
+
+                                  const SizedBox(height: 19),
+
+                                  const AppFieldLabel(
+                                    title: 'Contact Number',
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  CustomTextField(
+                                    controller: contactNumberController,
+                                    hintText: 'Enter your contact number',
+                                    prefixIcon: Icons.phone_outlined,
+                                    keyboardType: TextInputType.phone,
+                                  ),
+                                ],
+
+                                // Hotel Admin verification details
+                                if (selectedAccountType == 'hotel_admin') ...[
+                                  const SizedBox(height: 19),
+
+                                  const AppFieldLabel(
+                                    title: 'Verification Details',
+                                  ),
+
+                                  const SizedBox(height: 8),
+
+                                  TextField(
+                                    controller: verificationDetailsController,
+                                    maxLines: 4,
+                                    decoration: InputDecoration(
+                                      hintText:
+                                          'Provide hotel ownership or management verification details.',
+                                      hintStyle: GoogleFonts.inter(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                      filled: true,
+                                      fillColor: const Color(0xFFF8F9FB),
+                                      contentPadding:
+                                          const EdgeInsets.all(14),
+                                      border: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(13),
+                                        borderSide: BorderSide(
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(13),
+                                        borderSide: BorderSide(
+                                          color: Colors.grey.shade300,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(13),
+                                        borderSide: const BorderSide(
+                                          color: AppColors.primary,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+
+                                if (selectedAccountType != 'customer') ...[
+                                  const SizedBox(height: 12),
+
+                                  Text(
+                                    'Your registration will be reviewed before your account is activated.',
+                                    style: GoogleFonts.inter(
+                                      fontSize: 11,
+                                      color: Colors.orange.shade800,
+                                      height: 1.5,
+                                    ),
+                                  ),
+                                ],
                               ],
 
                               const SizedBox(height: 27),
@@ -427,14 +752,14 @@ class _LoginState extends State<Login>
                                 text: isLoading
                                     ? 'Please wait...'
                                     : isLogin
-                                      ? 'Log In to TravelMate'
-                                      : 'Create My Account',
+                                        ? 'Log In to TravelMate'
+                                        : 'Create My Account',
                                 icon: Icons.explore_outlined,
-                                onPressed:isLoading? null : submitForm,
+                                onPressed:
+                                    isLoading ? null : submitForm,
                               ),
-                              const SizedBox(height: 15),
 
-                                  
+                              const SizedBox(height: 15),
 
                               // Guest button
                               SizedBox(
@@ -448,14 +773,14 @@ class _LoginState extends State<Login>
                                       color: Colors.grey.shade300,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(13),
+                                      borderRadius:
+                                          BorderRadius.circular(13),
                                     ),
                                   ),
-
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.center,
                                     children: [
-
                                       const Icon(
                                         Icons.directions_walk,
                                         size: 19,
@@ -486,7 +811,6 @@ class _LoginState extends State<Login>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-
                             const Icon(
                               Icons.verified_user_outlined,
                               color: Color(0xFF8BC6A5),
