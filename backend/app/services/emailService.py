@@ -5,7 +5,7 @@ from email.message import EmailMessage
 def send_email(to_email: str,subject:str, body:str):
     message = EmailMessage()
     message["Subject"] = subject
-    message["From"] = ( f'{os.getenv("MAIL_FORM_NAME")}'
+    message["From"] = ( f'{os.getenv("MAIL_FROM_NAME")}'
                        f'<{os.getenv("MAIL_FROM")}>'
                       )
     message["To"] = to_email

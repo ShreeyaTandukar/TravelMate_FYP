@@ -12,7 +12,10 @@ from ..schemas.schema import (
     Login,
     HotelAdminRegisterRequest,
     ReceptionistRegisterRequest,
-    StaffApplicationReviewRequest
+    StaffApplicationReviewRequest,
+    ForgotPasswordRequest,
+    VerifyResetOTPRequest,
+    ResetPasswordRequest
 )
 
 from ..controllers.auth_controller import (
@@ -21,7 +24,10 @@ from ..controllers.auth_controller import (
     receptionist_register_controller,
     login_controller,
     refresh_token_controller,
-    review_staff_application_controller
+    review_staff_application_controller,
+    forgotPasswordController,
+    verify_reset_opt_controller,
+    ResetPassword_Controller
 )
 
 
@@ -111,3 +117,25 @@ def review_application(
         reviewer=reviewer,
         db=db
     )
+#forgot password
+@router.post("/forgot-password")
+def forgot_password(
+    data: ForgotPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    return forgotPasswordController(data,db)
+#verify.reset otp
+@router.post("/verify-reset-otp")
+def verify_reset_otp(
+    data:VerifyResetOTPRequest,
+    db: Session = Depends(get_db)
+):
+    return verify_reset_opt_controller(data,db)
+
+#reset password
+@router.post("/reset-password")
+def reset_password(
+    data: ResetPasswordRequest,
+    db: Session = Depends(get_db)
+):
+    return ResetPassword_Controller(data, db)

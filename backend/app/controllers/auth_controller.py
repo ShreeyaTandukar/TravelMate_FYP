@@ -6,7 +6,10 @@ from ..schemas.schema import (
     Register,
     Login,
     HotelAdminRegisterRequest,
-    ReceptionistRegisterRequest
+    ReceptionistRegisterRequest,
+    ForgotPasswordRequest,
+    VerifyResetOTPRequest,
+    ResetPasswordRequest
 )
 
 from ..services.auth_service import (
@@ -17,6 +20,11 @@ from ..services.auth_service import (
     review_staff_application
 )
 
+from datetime import datetime, timedelta, timezone
+from ..models.password_reset import ResetPassword
+from ..services.otpService import generateOPT, hashedOPT, verifyOPT
+from ..services.emailService import send_email
+from ..security import hash_password
 from ..models.user import User
 from ..security import verify_token, create_token
 
@@ -86,10 +94,6 @@ def receptionist_register_controller(
 # USER LOGIN
 def login_controller(data: Login, db: Session):
 
-    res
-# USER LOGIN
-def login_controller(data: Login, db: Session):
-
     result = login_user(data, db)
 
     if result is None:
@@ -113,13 +117,12 @@ def login_controller(data: Login, db: Session):
     return result
 
 
-
-
 # REFRESH ACCESS TOKEN
 def refresh_token_controller(
     refresh_token: str,
     db: Session
 ):
+
     payload = verify_token(refresh_token, "refresh")
 
     if payload is None:
@@ -153,30 +156,224 @@ def refresh_token_controller(
         "token_type": "bearer"
     }
 
-#review hotel staff application
+
+# REVIEW HOTEL STAFF APPLICATION
 def review_staff_application_controller(
-        application_id: int,
-        decision: str,
-        reviewer: User,
-        db: Session
+    application_id: int,
+    decision: str,
+    reviewer: User,
+    db: Session
 ):
+
     applicant = review_staff_application(
-        application_id = application_id,
-        decision = decision,
+        application_id=application_id,
+        decision=decision,
         reviewer=reviewer,
         db=db
     )
-    return{
-        "message":(
-            "Application approved sucessfully."
+
+    return {
+        "message": (
+            "Application approved successfully."
             if decision == "approve"
-            else "application rejected successfully"
+            else "Application rejected successfully."
         ),
         "user": {
             "id": applicant.id,
             "full_name": applicant.full_name,
-            "email":applicant.email,
+            "email": applicant.email,
             "requested_role": applicant.requested_role,
             "account_status": applicant.account_status
         }
+    }
+
+
+# FORGOT PASSWORD
+def forgotPasswordController(data: ForgotPasswordRequest, db: Session):
+
+    genericResponse = {
+        "message": "If an account exists with this email, a password reset OTP has been sent."
+    }
+
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if not user:
+        return genericResponse
+
+    # Invalidate previous unused OTPs
+    previous_opts = db.query(ResetPassword).filter(
+        ResetPassword.user_id == user.id,
+        ResetPassword.used == False
+    ).all()
+
+    for previous in previous_opts:
+        previous.used = True
+
+    otp = generateOPT()
+
+    reset_record = ResetPassword(
+        user_id=user.id,
+        hashed_opt=hashedOPT(otp),
+        expires_at=datetime.now(timezone.utc).replace(tzinfo=None)
+        + timedelta(minutes=5),
+        used=False,
+        attempts=0
+    )
+
+    db.add(reset_record)
+
+    try:
+        db.flush()
+
+        email_body = (
+            f"Hello {user.full_name},\n\n"
+            f"Your TravelMate password reset OTP is: {otp}\n\n"
+            "This OTP is valid for 5 minutes.\n"
+            "Do not share it with anyone.\n\n"
+            "If you did not request a password reset, "
+            "please ignore this email.\n\n"
+            "Regards,\nTravelMate Team"
+        )
+
+        send_email(
+            to_email=user.email,
+            subject="TravelMate Password Reset OTP",
+            body=email_body
+        )
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Unable to send the password reset email. Please try again later."
+        )
+
+    return genericResponse
+
+
+# VERIFY PASSWORD RESET OTP
+def verify_reset_opt_controller(
+    data: VerifyResetOTPRequest,
+    db: Session
+):
+
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    RESET_RECORD = db.query(ResetPassword).filter(
+        ResetPassword.user_id == user.id,
+        ResetPassword.used == False
+    ).order_by(ResetPassword.id.desc()).first()
+
+    if not RESET_RECORD:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if RESET_RECORD.expires_at <= now or RESET_RECORD.attempts >= 5:
+        RESET_RECORD.used = True
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    # FIXED: Schema field is opt, not otp.
+    if not verifyOPT(data.opt, RESET_RECORD.hashed_opt):
+
+        RESET_RECORD.attempts += 1
+
+        if RESET_RECORD.attempts >= 5:
+            RESET_RECORD.used = True
+
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    return {
+        "message": "OTP verified successfully. You can now reset your password."
+    }
+
+
+# RESET PASSWORD
+def ResetPassword_Controller(
+    data: ResetPasswordRequest,
+    db: Session
+):
+
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    reset_record = db.query(ResetPassword).filter(
+        ResetPassword.user_id == user.id,
+        ResetPassword.used == False
+    ).order_by(ResetPassword.id.desc()).first()
+
+    if not reset_record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    if reset_record.expires_at <= now or reset_record.attempts >= 5:
+        reset_record.used = True
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    # FIXED: Schema field is opt, not otp.
+    if not verifyOPT(data.opt, reset_record.hashed_opt):
+
+        reset_record.attempts += 1
+
+        if reset_record.attempts >= 5:
+            reset_record.used = True
+
+        db.commit()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired OTP."
+        )
+
+    # UPDATE THE PASSWORD
+    user.password_hash = hash_password(data.new_password)
+
+    # Mark all outstanding reset OTPs for this user as used.
+    OutstandingOTPS = db.query(ResetPassword).filter(
+        ResetPassword.user_id == user.id,
+        ResetPassword.used == False
+    ).all()
+
+    for record in OutstandingOTPS:
+        record.used = True
+
+    db.commit()
+
+    return {
+        "message": "Your password has been reset successfully. Please log in with your new password."
     }

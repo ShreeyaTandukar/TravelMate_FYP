@@ -185,7 +185,6 @@ class AuthService {
     await storage.deleteAll();
   }
 
- 
   // Save customer trip preferences
   Future<Map<String, dynamic>> saveTripPreferences({
     required String tripType,
@@ -194,14 +193,12 @@ class AuthService {
     required String travelWith,
     required String season,
   }) async {
-    // Get saved access token
     String? accessToken = await getAccessToken();
 
     if (accessToken == null) {
       throw Exception('Please log in to save your trip preferences.');
     }
 
-    // Send preferences to FastAPI
     Future<http.Response> sendRequest(String token) {
       return http.post(
         Uri.parse('$baseUrl/trip-preferences/'),
@@ -219,10 +216,8 @@ class AuthService {
       );
     }
 
-    // First request
     http.Response response = await sendRequest(accessToken);
 
-    // If access token expired, refresh it
     if (response.statusCode == 401) {
       final refreshed = await refreshAccessToken();
 
@@ -230,14 +225,12 @@ class AuthService {
         throw Exception('Session expired. Please log in again.');
       }
 
-      // Get new access token
       accessToken = await getAccessToken();
 
       if (accessToken == null) {
         throw Exception('Unable to retrieve access token.');
       }
 
-      // Retry request with new token
       response = await sendRequest(accessToken);
     }
 
@@ -252,7 +245,7 @@ class AuthService {
       data['detail'] ?? 'Failed to save trip preferences.',
     );
   }
-  
+
   // HOTEL ADMIN REGISTRATION
   Future<Map<String, dynamic>> registerHotelAdmin({
     required String fullName,
@@ -331,5 +324,86 @@ class AuthService {
     );
   }
 
-}
+  // FORGOT PASSWORD: Send OTP to email
+  Future<Map<String, dynamic>> forgotPassword({
+    required String email,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/forgot-password'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'email': email,
+      }),
+    );
 
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'Unable to process password recovery.',
+    );
+  }
+
+  // VERIFY OTP
+  Future<Map<String, dynamic>> verifyResetOTP({
+    required String email,
+    required String opt,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/verify-reset-otp'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'email': email,
+        'opt': opt,
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'OTP verification failed.',
+    );
+  }
+
+  // RESET PASSWORD
+  Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String opt,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/reset-password'),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'email': email,
+        'opt': opt,
+        'new_password': newPassword,
+        'confirm_password': confirmPassword,
+      }),
+    );
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode == 200) {
+      return data;
+    }
+
+    throw Exception(
+      data['detail'] ?? 'Password reset failed.',
+    );
+  }
+}

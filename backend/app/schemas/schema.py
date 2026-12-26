@@ -149,3 +149,23 @@ class ItineraryResponse(BaseModel):
 #hotel staff application review
 class StaffApplicationReviewRequest(BaseModel):
     decision: Literal["approve","reject"]
+# forgot password
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+#verify reset OTP
+class VerifyResetOTPRequest(BaseModel):
+    email: EmailStr
+    opt: str = Field(pattern=r"^[0-9]{6}$")
+# RESET PASSWORD
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    opt: str = Field(pattern=r"^[0-9]{6}$")
+    new_password: str = Field(min_length=8)
+    confirm_password: str
+    @model_validator(mode="after")
+    def checkPassword(self):
+        if self.new_password != self.confirm_password:
+            raise ValueError("Password do not match")
+        return self
+

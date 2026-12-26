@@ -11,6 +11,7 @@ import '../components/common/primary_button.dart';
 
 import 'customer_choice.dart';
 import '../services/auth_service.dart';
+import 'forgot_password/forgot_password.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -384,7 +385,10 @@ class _LoginState extends State<Login>
 
   // Forgot password
   void forgotPassword() {
-    showMessage('Password recovery will be added later.');
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const ForgotPassword(),),
+    );
   }
 
   // Guest button
