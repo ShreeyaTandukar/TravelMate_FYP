@@ -10,7 +10,8 @@ from .routes.trip_preference_route import router as trip_preference_router
 from .routes.itinerary import router as itinerary_router
 from .routes import destination_routes
 from .routes.booking_routes import router as booking_router
-
+from dotenv import load_dotenv
+load_dotenv()
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
