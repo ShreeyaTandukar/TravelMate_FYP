@@ -8,6 +8,10 @@ from ..schemas.destination import (
     DestinationCreate,
     DestinationUpdate
 )
+from ..models.attraction import Attraction
+from ..models.accommodation import Accommodation
+from ..models.activity import Activity
+from ..models.destination_img import DestinationImage
 
 
 # Create a new destination
@@ -140,3 +144,59 @@ def deactivate_destination(
     db.refresh(destination)
 
     return destination
+
+#get complete destination details
+def get_destination_details(
+        destination_id: int, db:Session
+):
+    #check whether destination exists and is active
+    destination = get_destination_by_id(destination_id, db)
+    #get destination gallery images
+    images = db.query(DestinationImage).filter(
+        DestinationImage.destination_id == destination_id
+    ).order_by(
+        DestinationImage.is_primary.desc(),
+        DestinationImage.id.asc()
+    ).all()
+    #get destination attraction
+    attractions = db.query(Attraction).filter(
+        Attraction.destination_id == destination_id
+    ).all()
+    #get verified hotels
+    hotels = db.query(Accommodation).filter(
+        Accommodation.destination_id == destination_id,
+        Accommodation.accommodation_type == "hotel",
+        Accommodation.is_verified == True
+    ).all()
+    #get verified homestay
+    homestays = db.query(Accommodation).filter(
+            Accommodation.destination_id == destination_id,
+            Accommodation.accommodation_type == "homestay",
+            Accommodation.is_verified == True
+        ).all()
+    #get destination activities
+    activities = db.query(Activity).filter(
+        Activity.destination_id == destination_id
+    ).all()
+
+    return{
+        "id": destination.id,
+        "name": destination.name,
+        "location": destination.location,
+        "province": destination.province,
+        "description": destination.description,
+        "image": destination.image,
+        "region": destination.region,
+        "best_season": destination.best_season,
+        "climate_type": destination.climate_type,
+        "scenery_score": destination.scenery_score,
+        "ideal_for_tags": destination.ideal_for_tags,
+        "estimated_cost": destination.estimated_cost,
+        "is_hidden_gem": destination.is_hidden_gem,
+        "created_at": destination.created_at,
+        "attractions": attractions,
+        "hotels": hotels,
+        "homestays": homestays,
+        "activities": activities,
+        "images":images
+    }

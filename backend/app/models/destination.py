@@ -26,7 +26,7 @@ class Destination(Base):
     # Destination availability
     is_active = Column(Boolean, default=True, nullable=False)
 
-    is_hidden_gem = Column(Boolean,default=True, nullable=False)
+    is_hidden_gem = Column(Boolean,default=False, nullable=False)
 
     # Destination creation date
     created_at = Column(

@@ -13,7 +13,7 @@ class DestinationCreate(BaseModel):
     region: str = Field(max_length=100)
     best_season: str = Field(max_length=150)
     climate_type: str | None=None
-    scenery_score : float | None = Field(default=None, ge=0, le=0)
+    scenery_score : float | None = Field(default=None, ge=0, le=10)
     ideal_for_tags: str | None=None
     estimated_cost: str = Field(max_length=100)
     is_active: bool = True

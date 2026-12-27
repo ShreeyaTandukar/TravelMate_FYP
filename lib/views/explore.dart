@@ -11,6 +11,10 @@ import '../components/cards/interest_card.dart';
 import '../data/explore_interest.dart';
 import '../views/destination_detail_view.dart';
 import '../services/destination_service.dart';
+import '../components/cards/hotel_card.dart';
+import '../components/cards/activity_card.dart';
+import '../components/destination_details/popular_attraction.dart';
+import '../models/destination_details_model.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -76,44 +80,133 @@ class _ExploreState extends State<Explore> {
   }
 
   // Get destination gallery images
-  List<String> _getDestinationImages(
-      Destination destination) {
-    final name = destination.name.toLowerCase();
-
-    if (name.contains('basantapur')) {
-      return List.generate(
-        9,
-        (index) =>
-            'assets/images/basantapur${index + 1}.png',
-      );
-    }
-
-    return [destination.image];
-  }
-
-  // Open destination detail page
-  void _openDestinationDetails(Destination destination) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DestinationDetailPage(
-          name: destination.name,
-          location: destination.location,
-          description: destination.description,
-          price: destination.estimatedCost,
-          images: _getDestinationImages(destination),
-
-          // Temporary mock data
-          attractions: [],
-          temperature: 20.0,
-          condition: 'Partly Cloudy',
-          bestTime: destination.bestSeason,
-          hotels: [],
-          activities: [],
-        ),
+ 
+  // Fetch and display complete destination details
+  Future<void> _openDestinationDetails(
+    Destination destination,
+  ) async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Loading destination details...'),
+        duration: Duration(seconds: 30),
       ),
     );
+
+    try {
+      // Fetch destination details from FastAPI
+      final details = await destinationService
+          .getDestinatioinDetails(destination.id);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+      // Convert backend attractions into UI objects
+      final attractions = details.attractions.map((attraction) {
+        return DestinationAttraction(
+          name: attraction.name,
+          location: details.location,
+          image: attraction.image ?? '',
+        );
+      }).toList();
+
+      // Combine hotels and homestays
+      
+
+    // Combine hotels and homestays
+final List<AccommodationDetail> allAccommodations = [
+  ...details.hotels,
+  ...details.homestays,
+];
+
+final List<HotelCard> hotelCards =
+    allAccommodations.map((AccommodationDetail hotel) {
+  return HotelCard(
+    name: hotel.name,
+    location: hotel.address,
+    image: hotel.image ?? '',
+    price: 'Price unavailable',
+    rating: hotel.rating,
+    onTap: () {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${hotel.name} details will be available soon'),
+        ),
+      );
+    },
+  );
+}).toList();
+
+      // Convert backend activities into ActivityCard objects
+      final activities = details.activities.map((activity) {
+        return ActivityCard(
+          name: activity.title,
+          location: details.location,
+          image: activity.imageUrl ?? '',
+          prices: activity.pricePerPerson > 0
+              ? 'NPR ${activity.pricePerPerson.toStringAsFixed(0)}'
+              : 'Price unavailable',
+          category: activity.category,
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  '${activity.title} details will be available soon.',
+                ),
+              ),
+            );
+          },
+        );
+      }).toList();
+
+      // Open the existing destination detail page
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DestinationDetailPage(
+            name: details.name,
+            location: details.location,
+            description: details.description,
+            price: details.estimatedCost,
+
+            // Images fetched from destination_images table
+            images: details.galleryImages,
+
+            // Database attractions
+            attractions: attractions,
+
+            // Temporary weather values until weather API integration
+            temperature: 20.0,
+            condition: 'Partly Cloudy',
+
+            bestTime: details.bestSeason,
+
+            // Database accommodations
+            hotels: hotelCards,
+
+            // Database activities
+            activities: activities,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Could not load destination details. Please try again.',
+          ),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+
+      debugPrint('Destination details error: $e');
+    }
   }
+
 
   // Get selected destinations for comparison
   List<Destination> get selectedDestinations {
@@ -347,6 +440,7 @@ class _ExploreState extends State<Explore> {
             onCompare: () {
               toggleComparison(currentDestination);
             },
+            
           );
         },
       ),

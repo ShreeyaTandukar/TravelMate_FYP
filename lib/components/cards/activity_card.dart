@@ -1,6 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../common/app_colors.dart';
+import '../destination_details/destination_image_gallery.dart';
+
 class ActivityCard extends StatefulWidget {
   final String name;
   final String location;
@@ -22,20 +26,21 @@ class ActivityCard extends StatefulWidget {
   @override
   State<ActivityCard> createState() => _ActivityCardState();
 }
+
 class _ActivityCardState extends State<ActivityCard> {
   bool isPressed = false;
 
   @override
-  Widget build(BuildContext context){
+  Widget build(BuildContext context) {
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1), 
+      tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic, 
-      builder: (context, value, child){
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
         return Opacity(
           opacity: value,
           child: Transform.translate(
-            offset: Offset(0,20* (1-value)),
+            offset: Offset(0, 20 * (1 - value)),
             child: child,
           ),
         );
@@ -44,22 +49,22 @@ class _ActivityCardState extends State<ActivityCard> {
         scale: isPressed ? 0.96 : 1.0,
         duration: const Duration(milliseconds: 150),
         child: GestureDetector(
-          onTapDown: (_) => setState(() => isPressed= true),
+          onTapDown: (_) => setState(() => isPressed = true),
           onTapUp: (_) {
             setState(() => isPressed = false);
             widget.onTap();
           },
-          onTapCancel:() => setState(() => isPressed = false),
+          onTapCancel: () => setState(() => isPressed = false),
           child: Container(
             width: 190,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(15),
-              boxShadow:[
+              boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
                   blurRadius: 6,
-                  offset: const Offset(0,3),
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
@@ -70,11 +75,10 @@ class _ActivityCardState extends State<ActivityCard> {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(15),
                   ),
-                  child: Image.asset(
-                    widget.image,
+                  child: DestinationPhoto(
+                    image: widget.image,
                     height: 115,
                     width: double.infinity,
-                    fit: BoxFit.cover,
                   ),
                 ),
                 Padding(
@@ -85,23 +89,23 @@ class _ActivityCardState extends State<ActivityCard> {
                       Text(
                         widget.category,
                         style: GoogleFonts.inter(
-                          fontSize:9,
+                          fontSize: 9,
                           color: AppColors.secondary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height:3),
+                      const SizedBox(height: 3),
                       Text(
                         widget.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
-                          fontSize:12,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
                       ),
-                      const SizedBox(height:4),
+                      const SizedBox(height: 4),
                       Text(
                         widget.location,
                         maxLines: 1,
@@ -111,16 +115,15 @@ class _ActivityCardState extends State<ActivityCard> {
                           color: Colors.grey,
                         ),
                       ),
-                      const SizedBox(height:8),
+                      const SizedBox(height: 8),
                       Text(
-                         '${widget.prices} / person',
-                         style: GoogleFonts.poppins(
-                          fontSize:11,
+                        '${widget.prices} / person',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.secondary,
-                         ),
+                        ),
                       ),
-
                     ],
                   ),
                 ),
@@ -129,6 +132,6 @@ class _ActivityCardState extends State<ActivityCard> {
           ),
         ),
       ),
-      );
+    );
   }
 }

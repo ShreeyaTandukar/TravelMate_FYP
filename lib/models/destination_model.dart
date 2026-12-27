@@ -1,4 +1,3 @@
-
 class Destination {
   final int id;
   final String name;
@@ -26,23 +25,29 @@ class Destination {
     this.isHiddenGem = false,
     this.isSelectedForComparison = false,
   });
-  //convert JSON received from FastAPI into Destination object.
-  factory Destination.fromJson(Map<String,dynamic> json){
+
+  factory Destination.fromJson(Map<String, dynamic> json) {
+    final imageUrl = json['image']?.toString() ?? '';
+
+    // Temporary debugging
+    print('Destination: ${json['name']}');
+    print('Image received from API: $imageUrl');
+
     return Destination(
-      id: json['id'],
-      name: json['name'] ?? '',
-      location: json['location'] ?? '',
-      description: json['description'] ?? '',
-      image: json['image'] ?? '',
-      region: json['region'] ?? '',
-      bestSeason: json['best_season'] ?? '',
-      estimatedCost: json['estimated_cost'] ?? '',
+      id: json['id'] ?? 0,
+      name: json['name']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      image: imageUrl,
+      region: json['region']?.toString() ?? '',
+      bestSeason: json['best_season']?.toString() ?? '',
+      estimatedCost: json['estimated_cost']?.toString() ?? '',
       isHiddenGem: json['is_hidden_gem'] ?? false,
     );
   }
-  //convert a Destination object into JSON
+
   Map<String, dynamic> toJson() {
-    return{
+    return {
       'id': id,
       'name': name,
       'location': location,

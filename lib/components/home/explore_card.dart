@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../common/app_colors.dart';
+import '../destination_details/destination_image_gallery.dart';
 
 class ExploreCard extends StatelessWidget {
   final String name;
@@ -43,17 +44,10 @@ class ExploreCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                image,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: const Color(0xFFE3E8EC),
-                    child: const Icon(
-                      Icons.image_not_supported_outlined,
-                    ),
-                  );
-                },
+              DestinationPhoto(
+                image: image,
+                height: 78,
+                width: 125,
               ),
 
               const DecoratedBox(

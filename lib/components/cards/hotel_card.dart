@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../common/app_colors.dart';
+import '../destination_details/destination_image_gallery.dart';
 
 class HotelCard extends StatefulWidget {
   final String name;
@@ -74,11 +75,10 @@ class _HotelCardState extends State<HotelCard> {
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(15),
                   ),
-                  child: Image.asset(
-                    widget.image,
+                  child: DestinationPhoto(
+                    image: widget.image,
                     height: 115,
                     width: double.infinity,
-                    fit: BoxFit.cover,
                   ),
                 ),
                 Padding(
@@ -106,15 +106,18 @@ class _HotelCardState extends State<HotelCard> {
                       ),
                       const SizedBox(height: 8),
                       Row(
-                        mainAxisAlignment:
-                            MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            widget.price,
-                            style: GoogleFonts.poppins(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.secondary,
+                          Expanded(
+                            child: Text(
+                              widget.price,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.secondary,
+                              ),
                             ),
                           ),
                           Row(

@@ -24,9 +24,66 @@ class DestinationCards extends StatefulWidget {
   @override
   State<DestinationCards> createState() => _DestinationCardsState();
 }
+Widget _buildImagePlaceholder() {
+  return Container(
+    height: 135,
+    width: double.infinity,
+    color: AppColors.primary.withValues(alpha: 0.12),
+    child: const Icon(
+      Icons.landscape,
+      size: 30,
+      color: AppColors.primary,
+    ),
+  );
+}
 
 class _DestinationCardsState extends State<DestinationCards> {
   bool _isPressed = false;
+
+  Widget _buildDestinationImage(String imagePath) {
+  if (imagePath.isEmpty) {
+    return _buildImagePlaceholder();
+  }
+
+  if (imagePath.startsWith('http://') ||
+      imagePath.startsWith('https://')) {
+    return Image.network(
+      imagePath,
+      height: 135,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, progress) {
+        if (progress == null) return child;
+
+        return Container(
+          height: 135,
+          width: double.infinity,
+          color: AppColors.primary.withValues(alpha: 0.08),
+          child: const Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        debugPrint('Destination image URL: $imagePath');
+        debugPrint('Destination image error: $error');
+
+        return _buildImagePlaceholder();
+      },
+    );
+  }
+
+  return Image.asset(
+    imagePath,
+    height: 135,
+    width: double.infinity,
+    fit: BoxFit.cover,
+    errorBuilder: (context, error, stackTrace) {
+      debugPrint('Asset image error: $error');
+      return _buildImagePlaceholder();
+    },
+  );
+}
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +112,7 @@ class _DestinationCardsState extends State<DestinationCards> {
   Widget _buildCard() {
     final destination = widget.destination;
     final isSelected = widget.isSelectedForComparison;
+    final imagePath = destination.image.trim();
 
     return Container(
       width: widget.width,
@@ -79,24 +137,7 @@ class _DestinationCardsState extends State<DestinationCards> {
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(20),
                 ),
-                child: Image.asset(
-                  destination.image,
-                  height: 135,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      height: 135,
-                      width: double.infinity,
-                      color: AppColors.primary.withValues(alpha: 0.12),
-                      child: const Icon(
-                        Icons.landscape,
-                        size: 30,
-                        color: AppColors.primary,
-                      ),
-                    );
-                  },
-                ),
+                child: _buildDestinationImage(imagePath),
               ),
 
               // Compare button

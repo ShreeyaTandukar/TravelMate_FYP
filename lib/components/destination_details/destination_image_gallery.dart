@@ -19,12 +19,10 @@ class DestinationPhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Check for an empty image
     if (image.isEmpty) {
       return _placeholder();
     }
 
-    // Check whether the image is an online URL
     final bool isNetworkImage =
         image.startsWith('https://') ||
         image.startsWith('http://');
@@ -33,19 +31,33 @@ class DestinationPhoto extends StatelessWidget {
       image: isNetworkImage
           ? NetworkImage(image)
           : AssetImage(image) as ImageProvider,
-
       height: height,
       width: width,
       fit: fit,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) {
+          return child;
+        }
 
-      // Show placeholder if image fails to load
+        return Container(
+          height: height,
+          width: width,
+          color: Colors.grey.shade200,
+          child: const Center(
+            child: CircularProgressIndicator(),
+          ),
+        );
+      },
       errorBuilder: (context, error, stackTrace) {
+        debugPrint('IMAGE LOADING FAILED');
+        debugPrint('URL: $image');
+        debugPrint('ERROR: $error');
+
         return _placeholder();
       },
     );
   }
 
-  // Placeholder for missing images
   Widget _placeholder() {
     return Container(
       height: height,

@@ -14,8 +14,10 @@ from ..controllers.destination_controller import(
     get_active_destinations,
     get_destination_by_id,
     update_destination,
-    deactivate_destination
+    deactivate_destination,
+    get_destination_details
 )
+from ..schemas.destinationDetails import DestinationDetails
 from fastapi import HTTPException,status
 router = APIRouter(
     prefix='/destinations',
@@ -65,3 +67,16 @@ def deactivate_destinations(
     admin: User = Depends(get_current_admin)
 ):
     return deactivate_destination(destination_id,db)
+#get complete destination details
+@router.get(
+    "/{destination_id}/details",
+    response_model=DestinationDetails
+)
+def get_complete_destination_details(
+    destination_id: int,
+    db: Session = Depends(get_db)
+):
+    return get_destination_details(
+        destination_id,
+        db
+    )
