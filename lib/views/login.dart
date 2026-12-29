@@ -434,16 +434,17 @@ class _LoginState extends State<Login>
 
                         // App logo
                         Container(
-                          height: 55,
-                          width: 55,
+                          height: 70,
+                          width: 70,
+                          padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(17),
                           ),
-                          child: const Icon(
-                            Icons.landscape_rounded,
-                            color: AppColors.secondary,
-                            size: 30,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(13),
+                            child: Image.asset('assets/images/logo.png', fit: BoxFit.contain,),
+                            
                           ),
                         ),
 

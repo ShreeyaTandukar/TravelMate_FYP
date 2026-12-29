@@ -164,6 +164,7 @@ final List<HotelCard> hotelCards =
         context,
         MaterialPageRoute(
           builder: (context) => DestinationDetailPage(
+            destinationId: details.id,
             name: details.name,
             location: details.location,
             description: details.description,
@@ -175,9 +176,7 @@ final List<HotelCard> hotelCards =
             // Database attractions
             attractions: attractions,
 
-            // Temporary weather values until weather API integration
-            temperature: 20.0,
-            condition: 'Partly Cloudy',
+        
 
             bestTime: details.bestSeason,
 

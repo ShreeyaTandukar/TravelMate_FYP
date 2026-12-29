@@ -21,8 +21,6 @@ class DestinationDetailPage extends StatefulWidget {
   final List<String> images;
   final List<DestinationAttraction> attractions;
 
-  final double temperature;
-  final String condition;
   final String bestTime;
 
   final List<HotelCard> hotels;
@@ -31,17 +29,17 @@ class DestinationDetailPage extends StatefulWidget {
   final VoidCallback? onBookNow;
   final VoidCallback? onSeeHotels;
   final VoidCallback? onSeeActivities;
+  final int destinationId;
 
   const DestinationDetailPage({
     super.key,
+    required this.destinationId,
     required this.name,
     required this.location,
     required this.description,
     required this.price,
     required this.images,
     required this.attractions,
-    required this.temperature,
-    required this.condition,
     required this.bestTime,
     required this.hotels,
     required this.activities,
@@ -228,8 +226,7 @@ class _DestinationDetailPageState
 
                     // Weather information
                     DestinationWeather(
-                      temperature: widget.temperature,
-                      condition: widget.condition,
+                      destinationId: widget.destinationId,
                       bestTime: widget.bestTime,
                     ),
 

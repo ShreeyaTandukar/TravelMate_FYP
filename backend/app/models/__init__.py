@@ -17,3 +17,4 @@ from .activity import Activity
 from .activity_schedule import ActivitySchedule
 from .destination_img import DestinationImage
 from .password_reset import ResetPassword
+from .weather_cache import WeatherCache

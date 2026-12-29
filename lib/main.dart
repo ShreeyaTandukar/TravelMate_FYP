@@ -6,6 +6,8 @@ import 'views/onboarding_view.dart';
 import 'views/customer_choice.dart';
 import 'services/auth_service.dart';
 import 'views/main_nav.dart';
+import 'views/login.dart';
+
 
 void main() {
   runApp(const TravelMateApp());
