@@ -7,6 +7,7 @@ import '../../components/home/ai_assistant_section.dart';
 import '../../components/home/explore_section.dart';
 import '../../components/home/compare_banner.dart';
 import '../trip_questions.dart';
+import '../../components/home/booking_banner.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -74,6 +75,9 @@ class Home extends StatelessWidget {
                       },
                     ),
 
+                    const SizedBox(height: 25),
+                    //my bookings
+                    const BookingBanner(),
                     const SizedBox(height: 25),
                   ],
                 ),

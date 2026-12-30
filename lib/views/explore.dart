@@ -15,6 +15,7 @@ import '../components/cards/hotel_card.dart';
 import '../components/cards/activity_card.dart';
 import '../components/destination_details/popular_attraction.dart';
 import '../models/destination_details_model.dart';
+import '../models/interest_model.dart';
 
 class Explore extends StatefulWidget {
   const Explore({super.key});
@@ -78,8 +79,6 @@ class _ExploreState extends State<Explore> {
       });
     }
   }
-
-  // Get destination gallery images
  
   // Fetch and display complete destination details
   Future<void> _openDestinationDetails(
@@ -108,10 +107,7 @@ class _ExploreState extends State<Explore> {
           location: details.location,
           image: attraction.image ?? '',
         );
-      }).toList();
-
-      // Combine hotels and homestays
-      
+      }).toList();      
 
     // Combine hotels and homestays
 final List<AccommodationDetail> allAccommodations = [
@@ -205,6 +201,349 @@ final List<HotelCard> hotelCards =
       debugPrint('Destination details error: $e');
     }
   }
+
+  // Find destinations related to the selected interest
+  List<Destination> _getDestinationsForInterest(
+    Interest interest,
+  ) {
+    final Map<String, List<String>> interestKeywords = {
+      'Mountain Adventures': [
+        'mountain',
+        'himalaya',
+        'himalayan',
+        'trek',
+        'trekking',
+        'peak',
+        'climbing',
+        'hiking',
+        'everest',
+        'annapurna',
+      ],
+      'Lakeside Escapes': [
+        'lake',
+        'lakeside',
+        'boating',
+        'water',
+        'pond',
+        'phew',
+        'phewa',
+        'begnas',
+        'rara',
+      ],
+      'Cultural Experiences': [
+        'culture',
+        'cultural',
+        'heritage',
+        'temple',
+        'monastery',
+        'historic',
+        'historical',
+        'tradition',
+        'architecture',
+        'durbar',
+      ],
+      'Wildlife & Nature': [
+        'wildlife',
+        'nature',
+        'forest',
+        'jungle',
+        'national park',
+        'safari',
+        'bird',
+        'conservation',
+        'chitwan',
+        'bardia',
+      ],
+    };
+
+    final keywords =
+        interestKeywords[interest.name] ?? [];
+
+    return allDestinations.where((destination) {
+      final searchableText = [
+        destination.name,
+        destination.location,
+        destination.description,
+        destination.region,
+      ].join(' ').toLowerCase();
+
+      return keywords.any(
+        (keyword) => searchableText.contains(keyword),
+      );
+    }).toList();
+  }
+
+  // Show destinations in a slide-up popup
+  Future<void> _showInterestDestinations(
+    Interest interest,
+  ) async {
+    final matchingDestinations =
+        _getDestinationsForInterest(interest);
+
+    if (matchingDestinations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'No destinations found for ${interest.name} yet.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final selectedDestination =
+        await showModalBottomSheet<Destination>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.78,
+          decoration: const BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(28),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+
+                // Drag handle
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade400,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 22),
+
+                // Popup heading
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                  ),
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        interest.name,
+                        style: GoogleFonts.poppins(
+                          fontSize: 21,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Discover destinations that match your interests.',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          color: AppColors.text.withValues(
+                            alpha: 0.7,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '${matchingDestinations.length} destinations found',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.terracotta,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                // Destination grid
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(
+                      20, 0, 20, 20,
+                    ),
+                    itemCount: matchingDestinations.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 15,
+                      childAspectRatio: 0.78,
+                    ),
+                    itemBuilder: (context, index) {
+                      final destination =
+                          matchingDestinations[index];
+
+                      return GestureDetector(
+                        onTap: () {
+                          Navigator.pop(
+                            sheetContext,
+                            destination,
+                          );
+                        },
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius:
+                                BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(
+                                  alpha: 0.07,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              // Destination image
+                              Expanded(
+                                flex: 5,
+                                child: ClipRRect(
+                                  borderRadius:
+                                      const BorderRadius.vertical(
+                                    top: Radius.circular(18),
+                                  ),
+                                  child: destination.image.isNotEmpty
+                                      ? Image.network(
+                                          destination.image,
+                                          width: double.infinity,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (
+                                            context,
+                                            error,
+                                            stackTrace,
+                                          ) {
+                                            return _destinationImageFallback();
+                                          },
+                                        )
+                                      : _destinationImageFallback(),
+                                ),
+                              ),
+
+                              // Destination information
+                              Expanded(
+                                flex: 3,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        destination.name,
+                                        maxLines: 1,
+                                        overflow:
+                                            TextOverflow.ellipsis,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 13,
+                                          fontWeight:
+                                              FontWeight.w600,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.location_on,
+                                            size: 12,
+                                            color:
+                                                AppColors.terracotta,
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Expanded(
+                                            child: Text(
+                                              destination.location,
+                                              maxLines: 1,
+                                              overflow:
+                                                  TextOverflow.ellipsis,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 10,
+                                                color: AppColors.text,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const Spacer(),
+                                      Row(
+                                        children: [
+                                          Text(
+                                            'View details',
+                                            style: GoogleFonts.inter(
+                                              fontSize: 10,
+                                              fontWeight:
+                                                  FontWeight.w700,
+                                              color:
+                                                  AppColors.terracotta,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          const Icon(
+                                            Icons.arrow_forward,
+                                            size: 13,
+                                            color:
+                                                AppColors.terracotta,
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    // Open the existing destination details page
+    if (selectedDestination != null && mounted) {
+      _openDestinationDetails(selectedDestination);
+    }
+  }
+
+  // Fallback when a destination image is unavailable
+  Widget _destinationImageFallback() {
+    return Container(
+      width: double.infinity,
+      color: AppColors.primary.withValues(alpha: 0.10),
+      child: const Center(
+        child: Icon(
+          Icons.landscape,
+          size: 40,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+
 
 
   // Get selected destinations for comparison
@@ -687,14 +1026,7 @@ final List<HotelCard> hotelCards =
                     return InterestCard(
                       interest: currentInterest,
                       onTap: () {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${currentInterest.name} selected!',
-                            ),
-                          ),
-                        );
+                        _showInterestDestinations(currentInterest);
                       },
                     );
                   },
