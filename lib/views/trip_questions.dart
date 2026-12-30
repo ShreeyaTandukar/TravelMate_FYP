@@ -10,7 +10,8 @@ import '../services/auth_service.dart';
 import 'main_nav.dart';
 
 class TripQuestionnaire extends StatefulWidget {
-  const TripQuestionnaire({super.key});
+  final bool openedFromHome;
+  const TripQuestionnaire({super.key, this.openedFromHome = false});
 
   @override
   State<TripQuestionnaire> createState() =>
@@ -151,15 +152,19 @@ class _TripQuestionnaireState extends State<TripQuestionnaire> {
         ),
       );
 
-      // Navigate to Explore page
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const MainNavigation(
-            initialIndex: 1,
-          ),
-        ),
-      );
+      // Navigate based on where the questionnaire was opened
+        if (widget.openedFromHome) {
+          Navigator.pop(context);
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const MainNavigation(
+                initialIndex: 1,
+              ),
+            ),
+          );
+        }
 
     } catch (e) {
 

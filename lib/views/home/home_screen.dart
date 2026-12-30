@@ -6,6 +6,7 @@ import '../../components/home/trip_banner.dart';
 import '../../components/home/ai_assistant_section.dart';
 import '../../components/home/explore_section.dart';
 import '../../components/home/compare_banner.dart';
+import '../trip_questions.dart';
 
 class Home extends StatelessWidget {
   const Home({super.key});
@@ -43,7 +44,14 @@ class Home extends StatelessWidget {
                     // Plan a New Trip Banner
                     TripBanner(
                       onTap: () {
-                        // Connect Plan Trip navigation here
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const TripQuestionnaire(
+                              openedFromHome: true,
+                            )
+                          )
+                        );
                       },
                     ),
 
