@@ -5,6 +5,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../common/app_colors.dart';
 import 'explore_card.dart';
 
+import '../../services/destination_service.dart';
+import '../../models/destination_model.dart';
+import '../../views/destination_detail_view.dart';
+import '../cards/hotel_card.dart';
+import '../cards/activity_card.dart';
+import '../destination_details/popular_attraction.dart';
+
 class ExploreSection extends StatefulWidget {
   const ExploreSection({super.key});
 
@@ -22,9 +29,8 @@ class _ExploreSectionState extends State<ExploreSection>
 
   late Animation<double> subtitleFade;
 
-  late List<Animation<double>> cardFadeAnimations;
-  late List<Animation<Offset>> cardSlideAnimations;
-
+ 
+  late Future<List<Destination>> destinationsFuture;
   @override
   void initState() {
     super.initState();
@@ -69,37 +75,9 @@ class _ExploreSectionState extends State<ExploreSection>
       ),
     );
 
-    // Three destination card animations
-    cardFadeAnimations = List.generate(3, (index) {
-      final start = 0.25 + (index * 0.18);
-
-      return CurvedAnimation(
-        parent: controller,
-        curve: Interval(
-          start,
-          start + 0.35,
-          curve: Curves.easeIn,
-        ),
-      );
-    });
-
-    cardSlideAnimations = List.generate(3, (index) {
-      final start = 0.25 + (index * 0.18);
-
-      return Tween<Offset>(
-        begin: const Offset(0.2, 0),
-        end: Offset.zero,
-      ).animate(
-        CurvedAnimation(
-          parent: controller,
-          curve: Interval(
-            start,
-            start + 0.35,
-            curve: Curves.easeOutCubic,
-          ),
-        ),
-      );
-    });
+    // fetching destination from backend
+    destinationsFuture = DestinationService().getDestinations();
+    
 
     // Start animation
     controller.forward();
@@ -109,6 +87,12 @@ class _ExploreSectionState extends State<ExploreSection>
   void dispose() {
     controller.dispose();
     super.dispose();
+  }
+  void retryLoading() {
+    setState((){
+      destinationsFuture = DestinationService().getDestinations();
+    });
+    controller.forward(from: 0);
   }
 
   // Coming soon message
@@ -121,19 +105,153 @@ class _ExploreSectionState extends State<ExploreSection>
     );
   }
 
-  // Animated destination card
   Widget animatedCard({
-    required int index,
-    required Widget child,
-  }) {
-    return FadeTransition(
-      opacity: cardFadeAnimations[index],
-      child: SlideTransition(
-        position: cardSlideAnimations[index],
-        child: child,
+  required int index,
+  required Widget child,
+}) {
+  // Stagger animation for each card
+  final double start = (index * 0.08).clamp(0.0, 0.6);
+
+  final double end = start + 0.35;
+
+  final fadeAnimation = CurvedAnimation(
+    parent: controller,
+    curve: Interval(
+      start,
+      end,
+      curve: Curves.easeIn,
+    ),
+  );
+
+  final slideAnimation = Tween<Offset>(
+    begin: const Offset(0.2, 0),
+    end: Offset.zero,
+  ).animate(
+    CurvedAnimation(
+      parent: controller,
+      curve: Interval(
+        start,
+        end,
+        curve: Curves.easeOutCubic,
+      ),
+    ),
+  );
+
+  return FadeTransition(
+    opacity: fadeAnimation,
+    child: SlideTransition(
+      position: slideAnimation,
+      child: child,
+    ),
+  );
+}
+  //Build destination cards using backend data
+  Widget buildDestinationList(List<Destination> destinations){
+    if(destinations.isEmpty){
+      return const SizedBox(
+        height: 90,
+        child: Center(
+          child: Text(
+            'No destination available at the monment.',
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey,
+            ),
+          ),
+        ),
+      );
+    }
+    return SizedBox(
+      height: 90,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: destinations.length,
+        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        itemBuilder: (context, index){
+          final destination = destinations[index];
+          return animatedCard(index: index, child: ExploreCard(name: destination.name, location: destination.location, image: destination.image, 
+          onTap:(){
+              openDestinationDetails(destination);
+          }, ),);
+        }
+      )
+    );
+  }
+  Future<void> openDestinationDetails(Destination destination,)
+  async{
+    try{
+      //fetch complete destination information
+      final details = await DestinationService()
+      .getDestinatioinDetails(destination.id);
+      if(!mounted) return;
+      //convert backend attration with ui attration
+      final attractions = details.attractions.map((item){
+        return DestinationAttraction(name: item.name, location: destination.location, image: item.image ?? '');
+      }).toList();
+      //convert hotels and homestays into hotelcards
+      final accommodations = [
+        ...details.hotels,
+        ...details.homestays,
+      ];
+      final hotels = accommodations.map((item){
+        return HotelCard(
+          name: item.name,
+          location: item.address,
+          image: item.image ?? '',
+          price: 'Price unavaulable',
+          rating: item.rating,
+          onTap:(){
+            
+          },
+        );
+      }).toList();
+
+    // Convert backend activities into ActivityCards
+    final activities = details.activities.map((item) {
+      return ActivityCard(
+        name: item.title,
+        location: destination.location,
+        image: item.imageUrl ?? '',
+        prices: item.pricePerPerson.toStringAsFixed(0),
+        category: item.category,
+        onTap: () {
+          // External activity booking can be connected separately.
+        },
+      );
+    }).toList();
+
+    // Open existing destination details page
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DestinationDetailPage(
+          destinationId: details.id,
+          name: details.name,
+          location: details.location,
+          description: details.description,
+          price: details.estimatedCost,
+          images: details.galleryImages,
+          attractions: attractions,
+          bestTime: details.bestSeason,
+          hotels: hotels,
+          activities: activities,
+        ),
+      ),
+    );
+
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Unable to load destination details: $e',
+        ),
+        backgroundColor: Colors.red,
       ),
     );
   }
+}
 
   @override
   Widget build(BuildContext context) {
@@ -215,58 +333,54 @@ class _ExploreSectionState extends State<ExploreSection>
 
         const SizedBox(height: 13),
 
-        // Destination cards
-        SizedBox(
-          height: 90,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-
-              // Pokhara
-              animatedCard(
-                index: 0,
-                child: ExploreCard(
-                  name: 'Pokhara',
-                  location: 'Gandaki Province',
-                  image: 'assets/images/pokhara.png',
-                  onTap: () {
-                    showComingSoon(context, 'Pokhara');
-                  },
+        // fetch and display destinations
+        FutureBuilder<List<Destination>>(
+          future: destinationsFuture,
+          builder:(context, snapshot){
+            //loading state
+            if(snapshot.connectionState == ConnectionState.waiting){
+              return const SizedBox(
+                height: 90,
+                child: Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
                 ),
-              ),
-
-              const SizedBox(width: 12),
-
-              // Kathmandu
-              animatedCard(
-                index: 1,
-                child: ExploreCard(
-                  name: 'Kathmandu',
-                  location: 'Bagmati Province',
-                  image: 'assets/images/kathmandu.png',
-                  onTap: () {
-                    showComingSoon(context, 'Kathmandu');
-                  },
+              );
+            }
+            //Error state
+            if(snapshot.hasError){
+              return SizedBox(
+                height: 90,
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Unable to load destinations.',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: retryLoading,
+                        child: const Text(
+                          'Try Again',
+                          style: TextStyle(fontSize:11),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-
-              const SizedBox(width: 12),
-
-              // Chitwan
-              animatedCard(
-                index: 2,
-                child: ExploreCard(
-                  name: 'Chitwan',
-                  location: 'Bagmati Province',
-                  image: 'assets/images/chitwan.png',
-                  onTap: () {
-                    showComingSoon(context, 'Chitwan');
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
+              );
+            }
+             //display backend destinations
+          final destinations = snapshot.data?? [];
+          return buildDestinationList(destinations);
+          }
+        )
+       
       ],
     );
   }
