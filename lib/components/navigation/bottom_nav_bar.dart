@@ -15,14 +15,14 @@ class NavBar extends StatelessWidget {
     Icons.explore_outlined,
     Icons.auto_awesome,
     Icons.confirmation_num_outlined,
-    Icons.people_outline_rounded,
+    Icons.hotel_outlined,
   ];
   static const List<String> labels = [
     'Home',
     'Explore',
     'AI Assistant',
     'Compare',
-    'Community',
+    'Bookings',
   ];
   @override
   Widget build(BuildContext context){
