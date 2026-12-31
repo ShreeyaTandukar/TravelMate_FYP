@@ -61,3 +61,8 @@ class User(Base):
         "Accommodation",
         foreign_keys=[requested_accommodation_id]
     )
+    conversations = relationship(
+        "Converstion",
+        back_populates="user",
+        cascade="all,delete-orphan"
+    )
