@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../common/app_colors.dart';
 import 'assistant_card.dart';
+import '../../views/chatbot_screen.dart';
 
 class AISection extends StatefulWidget {
   const AISection({super.key});
@@ -72,19 +73,19 @@ class _AISectionState extends State<AISection>
     super.dispose();
   }
 
-  // Temporary card action
-  void showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature will be connected soon!'),
-        backgroundColor: AppColors.primary,
+  // Open TravelMate AI chatbot
+  void openChatbot(
+    BuildContext context, {
+    String? prompt,
+  }) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ChatbotScreen(
+          initialMessage: prompt,
+        ),
       ),
     );
-  }
-
-  // Explore more action
-  void exploreMore(BuildContext context) {
-    showComingSoon(context, 'AI Travel Assistant');
   }
 
   // Animated card wrapper
@@ -138,7 +139,7 @@ class _AISectionState extends State<AISection>
 
             // Explore More
             GestureDetector(
-              onTap: () => exploreMore(context),
+              onTap: () => openChatbot(context),
               child: Row(
                 children: [
 
@@ -182,7 +183,7 @@ class _AISectionState extends State<AISection>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
 
-            // Card 1
+            // Card 1: Generate Itinerary
             animatedCard(
               index: 0,
               child: Cards(
@@ -191,15 +192,16 @@ class _AISectionState extends State<AISection>
                 icon: Icons.calendar_month_rounded,
                 backgroundColor: const Color(0xFFDCE8F3),
                 iconColor: const Color(0xFF174A6E),
-                onTap: () {
-                  showComingSoon(context, 'AI Itinerary');
-                },
+                onTap: () => openChatbot(
+                  context,
+                  prompt: 'Help me generate a travel itinerary for Nepal.',
+                ),
               ),
             ),
 
             const SizedBox(width: 9),
 
-            // Card 2
+            // Card 2: Packing Suggestion
             animatedCard(
               index: 1,
               child: Cards(
@@ -208,15 +210,16 @@ class _AISectionState extends State<AISection>
                 icon: Icons.backpack_rounded,
                 backgroundColor: const Color(0xFFDCEDE3),
                 iconColor: const Color(0xFF2E7561),
-                onTap: () {
-                  showComingSoon(context, 'Packing Suggestions');
-                },
+                onTap: () => openChatbot(
+                  context,
+                  prompt: 'Help me prepare a packing list for my Nepal trip.',
+                ),
               ),
             ),
 
             const SizedBox(width: 9),
 
-            // Card 3
+            // Card 3: Ask AI Anything
             animatedCard(
               index: 2,
               child: Cards(
@@ -225,9 +228,7 @@ class _AISectionState extends State<AISection>
                 icon: Icons.chat_rounded,
                 backgroundColor: const Color(0xFFF4E7CA),
                 iconColor: const Color(0xFFB17A29),
-                onTap: () {
-                  showComingSoon(context, 'AI Assistant');
-                },
+                onTap: () => openChatbot(context),
               ),
             ),
           ],

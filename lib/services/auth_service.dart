@@ -1,7 +1,10 @@
 
 import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+
+import 'api_service.dart';
 
 class AuthService {
   // Android emulator connection to FastAPI
@@ -10,6 +13,9 @@ class AuthService {
   // Secure storage
   final FlutterSecureStorage storage =
       const FlutterSecureStorage();
+
+  // Shared API service
+  final ApiService apiService = ApiService();
 
   // Save tokens and user details
   Future<void> saveTokens(Map<String, dynamic> data) async {
@@ -48,7 +54,7 @@ class AuthService {
     }
   }
 
-  // Registration
+  // CUSTOMER REGISTRATION
   Future<Map<String, dynamic>> register({
     required String fullName,
     required String email,
@@ -82,7 +88,7 @@ class AuthService {
     );
   }
 
-  // Customer login
+  // CUSTOMER LOGIN
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -103,7 +109,11 @@ class AuthService {
     final userResponse = jsonDecode(response.body);
 
     if (response.statusCode == 200) {
-      await saveTokens(userResponse);
+      // Save tokens only for active bearer logins
+      if (userResponse['token_type'] == 'bearer') {
+        await saveTokens(userResponse);
+      }
+
       return userResponse;
     }
 
@@ -112,64 +122,23 @@ class AuthService {
     );
   }
 
-  // Get saved access token
+  // GET SAVED ACCESS TOKEN
   Future<String?> getAccessToken() async {
     return await storage.read(key: 'access_token');
   }
 
-  // Get saved refresh token
+  // GET SAVED REFRESH TOKEN
   Future<String?> getRefreshToken() async {
     return await storage.read(key: 'refresh_token');
   }
 
-  // Refresh access token
+  // REFRESH ACCESS TOKEN
+  // Uses the shared ApiService implementation
   Future<bool> refreshAccessToken() async {
-    final refreshToken = await getRefreshToken();
-
-    if (refreshToken == null) {
-      return false;
-    }
-
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/refresh'),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'refresh_token': refreshToken,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-
-        if (data['access_token'] == null) {
-          return false;
-        }
-
-        await storage.write(
-          key: 'access_token',
-          value: data['access_token'].toString(),
-        );
-
-        if (data['refresh_token'] != null) {
-          await storage.write(
-            key: 'refresh_token',
-            value: data['refresh_token'].toString(),
-          );
-        }
-
-        return true;
-      }
-
-      return false;
-    } catch (e) {
-      return false;
-    }
+    return await apiService.refreshAccessToken();
   }
 
-  // Check saved session
+  // CHECK SAVED SESSION
   Future<bool> checkSession() async {
     final refreshToken = await getRefreshToken();
 
@@ -180,12 +149,16 @@ class AuthService {
     return await refreshAccessToken();
   }
 
-  // Logout
+  // LOGOUT
   Future<void> logout() async {
-    await storage.deleteAll();
+    await storage.delete(key: 'access_token');
+    await storage.delete(key: 'refresh_token');
+    await storage.delete(key: 'user_id');
+    await storage.delete(key: 'user_role');
   }
 
-  // Save customer trip preferences
+  // SAVE CUSTOMER TRIP PREFERENCES
+  // Uses ApiService for automatic token refresh
   Future<Map<String, dynamic>> saveTripPreferences({
     required String tripType,
     required String budget,
@@ -193,46 +166,16 @@ class AuthService {
     required String travelWith,
     required String season,
   }) async {
-    String? accessToken = await getAccessToken();
-
-    if (accessToken == null) {
-      throw Exception('Please log in to save your trip preferences.');
-    }
-
-    Future<http.Response> sendRequest(String token) {
-      return http.post(
-        Uri.parse('$baseUrl/trip-preferences/'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-        body: jsonEncode({
-          'trip_type': tripType,
-          'budget': budget,
-          'duration': duration,
-          'travel_with': travelWith,
-          'season': season,
-        }),
-      );
-    }
-
-    http.Response response = await sendRequest(accessToken);
-
-    if (response.statusCode == 401) {
-      final refreshed = await refreshAccessToken();
-
-      if (!refreshed) {
-        throw Exception('Session expired. Please log in again.');
-      }
-
-      accessToken = await getAccessToken();
-
-      if (accessToken == null) {
-        throw Exception('Unable to retrieve access token.');
-      }
-
-      response = await sendRequest(accessToken);
-    }
+    final response = await apiService.post(
+      '/trip-preferences/',
+      body: {
+        'trip_type': tripType,
+        'budget': budget,
+        'duration': duration,
+        'travel_with': travelWith,
+        'season': season,
+      },
+    );
 
     final data = jsonDecode(response.body);
 
@@ -324,7 +267,7 @@ class AuthService {
     );
   }
 
-  // FORGOT PASSWORD: Send OTP to email
+  // FORGOT PASSWORD: SEND OTP TO EMAIL
   Future<Map<String, dynamic>> forgotPassword({
     required String email,
   }) async {
