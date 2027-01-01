@@ -24,11 +24,16 @@ class Conversation(Base):
         server_default=func.now(),
         onupdate=func.now()
     )
+    updated_at = Column(
+    DateTime(timezone=True),
+    server_default=func.now(),
+    onupdate=func.now()
+)
     #relationships
     user = relationship("User", back_populates="conversations")
     messages = relationship(
         "ChatMessage",
-        back_populates="converstion",
+        back_populates="conversation",
         cascade="all, delete-orphan",
-        order_by="ChatMessage.crerated_at"
+        order_by="ChatMessage.created_at"
     )

@@ -12,6 +12,7 @@ from .routes import destination_routes
 from .routes.booking_routes import router as booking_router
 from dotenv import load_dotenv
 from .routes.weather_routes import router as weather_router
+from .routes.chatbot_routes import router as chatbot_routes
 load_dotenv()
 
 # Create database tables
@@ -41,6 +42,7 @@ app.include_router(itinerary_router)
 app.include_router(destination_routes.router)
 app.include_router(booking_router)
 app.include_router(weather_router)
+app.include_router(chatbot_routes)
 
 
 @app.get("/")

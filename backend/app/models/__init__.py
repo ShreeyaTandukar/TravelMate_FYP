@@ -18,5 +18,5 @@ from .activity_schedule import ActivitySchedule
 from .destination_img import DestinationImage
 from .password_reset import ResetPassword
 from .weather_cache import WeatherCache
-from .converstion import Conversation
+from .conversation import Conversation
 from .chat_message import ChatMessage

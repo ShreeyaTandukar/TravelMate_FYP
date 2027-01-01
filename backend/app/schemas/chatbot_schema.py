@@ -11,7 +11,7 @@ class ConversationCreate(BaseModel):
     )
 #Request: Send a message
 class ChatMessageCreate(BaseModel):
-    converation_id: Optional[int] = None
+    conversation_id: Optional[int] = None
     message: str = Field(
         ...,
         min_length=1,
@@ -37,7 +37,7 @@ class ConversationResponse(BaseModel):
 
 #Response: Conversation with messages
 class ConversationDetailResponse(ConversationResponse):
-    message: List[ChatMessageResponse] = Field(
+    messages: List[ChatMessageResponse] = Field(
         default_factory=list
     )
 #Response: Chatbot reply
