@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -20,18 +22,19 @@ class ChatbotScreen extends StatefulWidget {
 
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final ChatbotService chatbotService = ChatbotService();
-
-  final TextEditingController messageController =
-      TextEditingController();
-
+  final TextEditingController messageController = TextEditingController();
   final ScrollController scrollController = ScrollController();
 
   final List<ChatMessageModel> messages = [];
 
   int? conversationId;
-
   bool isLoading = false;
   bool isLoadingHistory = false;
+
+  static const Color primary = Color(0xFF174A6E);
+  static const Color cream = Color(0xFFF7F3E9);
+  static const Color gold = Color(0xFFC99543);
+  static const Color lightBlue = Color(0xFFEAF1F7);
 
   @override
   void initState() {
@@ -40,9 +43,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     if (widget.initialMessage != null &&
         widget.initialMessage!.trim().isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          sendMessage(widget.initialMessage!);
-        }
+        if (mounted) sendMessage(widget.initialMessage!);
       });
     }
   }
@@ -63,9 +64,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
     messageController.clear();
 
-    setState(() {
-      isLoading = true;
-    });
+    setState(() => isLoading = true);
 
     try {
       final response = await chatbotService.sendMessage(
@@ -89,7 +88,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
         messages.add(userMessage);
         messages.add(assistantMessage);
-
         isLoading = false;
       });
 
@@ -97,9 +95,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      setState(() {
-        isLoading = false;
-      });
+      setState(() => isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -116,9 +112,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   Future<void> loadConversation(int id) async {
     if (isLoadingHistory) return;
 
-    setState(() {
-      isLoadingHistory = true;
-    });
+    setState(() => isLoadingHistory = true);
 
     try {
       final response =
@@ -137,11 +131,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
       setState(() {
         conversationId = id;
-
         messages
           ..clear()
           ..addAll(loadedMessages);
-
         isLoadingHistory = false;
       });
 
@@ -149,22 +141,15 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      setState(() {
-        isLoadingHistory = false;
-      });
+      setState(() => isLoadingHistory = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
-          backgroundColor: Colors.red.shade700,
-        ),
+        SnackBar(content: Text(e.toString())),
       );
     }
   }
 
-  // SHOW CONVERSATION HISTORY
+  // CONVERSATION HISTORY
   Future<void> showConversationHistory() async {
     try {
       final conversations =
@@ -184,12 +169,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         builder: (context) {
           return SafeArea(
             child: SizedBox(
-              height:
-                  MediaQuery.of(context).size.height * 0.65,
+              height: MediaQuery.of(context).size.height * 0.65,
               child: Column(
                 children: [
                   const SizedBox(height: 15),
-
                   Container(
                     width: 40,
                     height: 4,
@@ -198,14 +181,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-
                   Padding(
                     padding: const EdgeInsets.all(18),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.history_rounded,
-                          color: AppColors.primary,
+                          color: primary,
                         ),
                         const SizedBox(width: 10),
                         Text(
@@ -218,7 +200,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       ],
                     ),
                   ),
-
                   Expanded(
                     child: conversations.isEmpty
                         ? const Center(
@@ -229,35 +210,28 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                         : ListView.builder(
                             itemCount: conversations.length,
                             itemBuilder: (context, index) {
-                              final item =
-                                  conversations[index];
-
+                              final item = conversations[index];
                               final id =
                                   (item['id'] as num).toInt();
 
                               return ListTile(
                                 leading: const CircleAvatar(
-                                  backgroundColor:
-                                      Color(0xFFEAF0F6),
+                                  backgroundColor: lightBlue,
                                   child: Icon(
                                     Icons.chat_bubble_outline,
-                                    color: AppColors.primary,
+                                    color: primary,
                                   ),
                                 ),
-
                                 title: Text(
                                   item['title'] ??
                                       'New conversation',
                                   maxLines: 1,
-                                  overflow:
-                                      TextOverflow.ellipsis,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-
                                 subtitle: Text(
                                   item['updated_at'] ?? '',
                                   maxLines: 1,
                                 ),
-
                                 onTap: () {
                                   Navigator.pop(context);
                                   loadConversation(id);
@@ -276,17 +250,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            e.toString().replaceFirst('Exception: ', ''),
-          ),
-          backgroundColor: Colors.red.shade700,
-        ),
+        SnackBar(content: Text(e.toString())),
       );
     }
   }
 
-  // START NEW CONVERSATION
+  // NEW CONVERSATION
   void startNewConversation() {
     setState(() {
       conversationId = null;
@@ -295,7 +264,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     });
   }
 
-  // SCROLL TO BOTTOM
+  // SCROLL
   void scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scrollController.hasClients) {
@@ -308,17 +277,658 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     });
   }
 
+  // SAFE JSON HELPERS
+  Map<String, dynamic>? getStructuredResponse(String content) {
+    try {
+      final decoded = jsonDecode(content);
+
+      if (decoded is Map<String, dynamic> &&
+          decoded.containsKey('type')) {
+        return decoded;
+      }
+    } catch (_) {
+      // Older messages may contain ordinary text.
+    }
+
+    return null;
+  }
+
+  String valueOf(dynamic value, [String fallback = '']) {
+    if (value == null) return fallback;
+    return value.toString();
+  }
+
+  List<dynamic> listOf(dynamic value) {
+    return value is List ? value : [];
+  }
+
+  // ASSISTANT RESPONSE ROUTER
+  Widget buildAssistantContent(String content) {
+    final data = getStructuredResponse(content);
+
+    if (data == null) {
+      return buildPlainTextCard(content);
+    }
+
+    switch (data['type']) {
+      case 'itinerary':
+        return buildItineraryCard(data);
+
+      case 'packing':
+        return buildPackingCard(data);
+
+      case 'destination':
+        return buildDestinationCard(data);
+
+      case 'chat':
+      default:
+        return buildPlainTextCard(
+          valueOf(data['text'], content),
+        );
+    }
+  }
+
+  // PLAIN CHAT RESPONSE
+  Widget buildPlainTextCard(String content) {
+    return Container(
+      margin: const EdgeInsets.only(
+        left: 12,
+        right: 35,
+        top: 6,
+        bottom: 10,
+      ),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE9EDF1)),
+      ),
+      child: Text(
+        content,
+        style: GoogleFonts.inter(
+          fontSize: 13,
+          height: 1.6,
+          color: const Color(0xFF263238),
+        ),
+      ),
+    );
+  }
+
+  // SECTION HEADER
+  Widget sectionHeading(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: primary, size: 19),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // INFORMATION CHIP
+  Widget infoChip(IconData icon, String text) {
+    if (text.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 10,
+        vertical: 7,
+      ),
+      decoration: BoxDecoration(
+        color: lightBlue,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: primary),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: GoogleFonts.inter(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // TRAVEL TIP CARD
+  Widget buildTip(String tip) {
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF7E9),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.lightbulb_outline,
+            color: gold,
+            size: 19,
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Text(
+              tip,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                height: 1.5,
+                color: const Color(0xFF604C2B),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ITINERARY RESPONSE
+  Widget buildItineraryCard(Map<String, dynamic> data) {
+    final days = listOf(data['days']);
+
+    return Container(
+      margin: const EdgeInsets.only(
+        left: 12,
+        right: 20,
+        top: 6,
+        bottom: 12,
+      ),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5EAF0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.035),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const CircleAvatar(
+                backgroundColor: lightBlue,
+                child: Icon(
+                  Icons.luggage_rounded,
+                  color: primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  valueOf(
+                    data['title'],
+                    'Your Travel Itinerary',
+                  ),
+                  style: GoogleFonts.poppins(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 12),
+
+          Text(
+            valueOf(data['summary']),
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              height: 1.5,
+              color: Colors.black87,
+            ),
+          ),
+
+          const SizedBox(height: 13),
+
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              infoChip(
+                Icons.location_on_outlined,
+                valueOf(data['destination']),
+              ),
+              infoChip(
+                Icons.calendar_today_outlined,
+                '${valueOf(data['duration_days'])} Days',
+              ),
+              infoChip(
+                Icons.wallet_outlined,
+                valueOf(data['budget']),
+              ),
+              infoChip(
+                Icons.people_outline,
+                valueOf(data['travel_with']),
+              ),
+            ],
+          ),
+
+          if (days.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            sectionHeading(
+              'Your Day-by-Day Plan',
+              Icons.calendar_month_rounded,
+            ),
+
+            ...days.map((day) {
+              final dayData =
+                  Map<String, dynamic>.from(day);
+
+              final activities =
+                  listOf(dayData['activities']);
+
+              return Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7F9FB),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFE7EDF2),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primary,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Text(
+                            'DAY ${valueOf(dayData['day'])}',
+                            style: GoogleFonts.inter(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            valueOf(dayData['title']),
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    Text(
+                      valueOf(dayData['description']),
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        height: 1.5,
+                        color: Colors.black87,
+                      ),
+                    ),
+
+                    if (activities.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+
+                      ...activities.map((activity) {
+                        final item =
+                            Map<String, dynamic>.from(activity);
+
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            bottom: 10,
+                          ),
+                          child: Row(
+                            crossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.place_outlined,
+                                size: 17,
+                                color: gold,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      valueOf(item['name']),
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        fontWeight:
+                                            FontWeight.w700,
+                                        color: primary,
+                                      ),
+                                    ),
+                                    if (valueOf(item['time'])
+                                        .isNotEmpty)
+                                      Text(
+                                        valueOf(item['time']),
+                                        style: GoogleFonts.inter(
+                                          fontSize: 10,
+                                          color: gold,
+                                        ),
+                                      ),
+                                    Text(
+                                      valueOf(
+                                        item['description'],
+                                      ),
+                                      style: GoogleFonts.inter(
+                                        fontSize: 11,
+                                        height: 1.4,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+
+                    if (valueOf(dayData['tip']).isNotEmpty)
+                      buildTip(valueOf(dayData['tip'])),
+                  ],
+                ),
+              );
+            }),
+          ],
+
+          if (listOf(data['general_tips']).isNotEmpty) ...[
+            const SizedBox(height: 5),
+            sectionHeading(
+              'Travel Tips',
+              Icons.tips_and_updates_outlined,
+            ),
+            ...listOf(data['general_tips']).map(
+              (tip) => buildTip(valueOf(tip)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // PACKING LIST RESPONSE
+  Widget buildPackingCard(Map<String, dynamic> data) {
+    final categories = listOf(data['categories']);
+
+    return Container(
+      margin: const EdgeInsets.only(
+        left: 12,
+        right: 20,
+        top: 6,
+        bottom: 12,
+      ),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5EAF0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          sectionHeading(
+            valueOf(data['title'], 'Packing Checklist'),
+            Icons.backpack_outlined,
+          ),
+
+          Text(
+            valueOf(data['summary']),
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          ...categories.map((category) {
+            final item =
+                Map<String, dynamic>.from(category);
+
+            final items = listOf(item['items']);
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    valueOf(item['name']),
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+
+                  ...items.map((packingItem) {
+                    final packing =
+                        Map<String, dynamic>.from(packingItem);
+
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: 9,
+                      ),
+                      child: Row(
+                        crossAxisAlignment:
+                            CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline,
+                            color: Color(0xFF4C9A75),
+                            size: 19,
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  valueOf(packing['name']),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  valueOf(packing['reason']),
+                                  style: GoogleFonts.inter(
+                                    fontSize: 10,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            );
+          }),
+
+          ...listOf(data['tips']).map(
+            (tip) => buildTip(valueOf(tip)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // DESTINATION RESPONSE
+  Widget buildDestinationCard(Map<String, dynamic> data) {
+    final destinations = listOf(data['destinations']);
+
+    return Container(
+      margin: const EdgeInsets.only(
+        left: 12,
+        right: 20,
+        top: 6,
+        bottom: 12,
+      ),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5EAF0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          sectionHeading(
+            valueOf(data['title'], 'Explore Nepal'),
+            Icons.explore_rounded,
+          ),
+
+          Text(
+            valueOf(data['summary']),
+            style: GoogleFonts.inter(
+              fontSize: 12,
+              height: 1.5,
+            ),
+          ),
+
+          const SizedBox(height: 15),
+
+          ...destinations.map((destination) {
+            final item =
+                Map<String, dynamic>.from(destination);
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F9FB),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    valueOf(item['name']),
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  Text(
+                    valueOf(item['description']),
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      height: 1.5,
+                    ),
+                  ),
+
+                  if (listOf(item['highlights']).isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Highlights',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: listOf(item['highlights'])
+                          .map(
+                            (highlight) => infoChip(
+                              Icons.place_outlined,
+                              valueOf(highlight),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+
+                  if (valueOf(item['best_time']).isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: infoChip(
+                        Icons.calendar_month_outlined,
+                        'Best time: ${valueOf(item['best_time'])}',
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+
+          ...listOf(data['tips']).map(
+            (tip) => buildTip(valueOf(tip)),
+          ),
+        ],
+      ),
+    );
+  }
+
   // MESSAGE BUBBLE
   Widget buildMessageBubble(ChatMessageModel message) {
-    final isUser = message.isUser;
+    if (message.isAssistant) {
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: buildAssistantContent(message.content),
+      );
+    }
 
     return Align(
-      alignment:
-          isUser ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: Alignment.centerRight,
       child: Container(
         constraints: BoxConstraints(
-          maxWidth:
-              MediaQuery.of(context).size.width * 0.78,
+          maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         margin: const EdgeInsets.symmetric(
           vertical: 6,
@@ -328,17 +938,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           horizontal: 15,
           vertical: 12,
         ),
-        decoration: BoxDecoration(
-          color: isUser
-              ? AppColors.primary
-              : const Color(0xFFF0F3F6),
+        decoration: const BoxDecoration(
+          color: primary,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(17),
-            topRight: const Radius.circular(17),
-            bottomLeft:
-                Radius.circular(isUser ? 17 : 4),
-            bottomRight:
-                Radius.circular(isUser ? 4 : 17),
+            topLeft: Radius.circular(17),
+            topRight: Radius.circular(17),
+            bottomLeft: Radius.circular(17),
+            bottomRight: Radius.circular(4),
           ),
         ),
         child: Text(
@@ -346,9 +952,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           style: GoogleFonts.inter(
             fontSize: 13,
             height: 1.5,
-            color: isUser
-                ? Colors.white
-                : const Color(0xFF263238),
+            color: Colors.white,
           ),
         ),
       ),
@@ -366,7 +970,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         ),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFF0F3F6),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(15),
         ),
         child: Text(
@@ -392,29 +996,25 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               height: 75,
               width: 75,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5ECF3),
+                color: lightBlue,
                 borderRadius: BorderRadius.circular(25),
               ),
               child: const Icon(
                 Icons.auto_awesome,
                 size: 36,
-                color: AppColors.primary,
+                color: primary,
               ),
             ),
-
             const SizedBox(height: 20),
-
             Text(
               'Hello, Traveller!',
               style: GoogleFonts.poppins(
                 fontSize: 21,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary,
+                color: primary,
               ),
             ),
-
             const SizedBox(height: 8),
-
             Text(
               'Ask me anything about travelling in Nepal. '
               'I can help you plan itineraries, packing lists, '
@@ -426,9 +1026,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 color: Colors.grey.shade700,
               ),
             ),
-
             const SizedBox(height: 22),
-
             Wrap(
               alignment: WrapAlignment.center,
               spacing: 8,
@@ -439,11 +1037,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 'Best places in Nepal',
               ].map((suggestion) {
                 return ActionChip(
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(
+                    color: Color(0xFFE0E8EF),
+                  ),
                   label: Text(
                     suggestion,
-                    style: GoogleFonts.inter(
-                      fontSize: 10,
-                    ),
+                    style: GoogleFonts.inter(fontSize: 10),
                   ),
                   onPressed: isLoading
                       ? null
@@ -460,14 +1060,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F3E9),
+      backgroundColor: cream,
 
-      // APP BAR
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: primary,
         foregroundColor: Colors.white,
         elevation: 0,
-
         title: Row(
           children: [
             const CircleAvatar(
@@ -475,16 +1073,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               backgroundColor: Colors.white,
               child: Icon(
                 Icons.auto_awesome,
-                color: AppColors.primary,
+                color: primary,
                 size: 19,
               ),
             ),
-
             const SizedBox(width: 10),
-
             Column(
-              crossAxisAlignment:
-                  CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'TravelMate AI',
@@ -494,7 +1089,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     color: Colors.white,
                   ),
                 ),
-
                 Text(
                   'Your Nepal travel companion',
                   style: GoogleFonts.inter(
@@ -506,14 +1100,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             ),
           ],
         ),
-
         actions: [
           IconButton(
             tooltip: 'Previous conversations',
             onPressed: showConversationHistory,
             icon: const Icon(Icons.history_rounded),
           ),
-
           IconButton(
             tooltip: 'New conversation',
             onPressed: startNewConversation,
@@ -522,7 +1114,6 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         ],
       ),
 
-      // BODY
       body: Column(
         children: [
           Expanded(
@@ -539,8 +1130,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                           bottom: 12,
                         ),
                         itemCount:
-                            messages.length +
-                                (isLoading ? 1 : 0),
+                            messages.length + (isLoading ? 1 : 0),
                         itemBuilder: (context, index) {
                           if (index == messages.length) {
                             return buildTypingIndicator();
@@ -553,7 +1143,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       ),
           ),
 
-          // MESSAGE INPUT
+          // INPUT BAR
           Container(
             padding: const EdgeInsets.fromLTRB(
               14,
@@ -564,17 +1154,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             decoration: const BoxDecoration(
               color: Colors.white,
               border: Border(
-                top: BorderSide(
-                  color: Color(0xFFEAEAEA),
-                ),
+                top: BorderSide(color: Color(0xFFEAEAEA)),
               ),
             ),
-
             child: SafeArea(
               top: false,
               child: Row(
-                crossAxisAlignment:
-                    CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
@@ -583,41 +1169,40 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                       maxLines: 5,
                       textCapitalization:
                           TextCapitalization.sentences,
-                      enabled: !isLoading,
+                      enabled: true,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color:Colors.black87,
+                      ),
+                      cursorColor: primary,
                       decoration: InputDecoration(
-                        hintText:
-                            'Ask TravelMate anything...',
+                        hintText: 'Ask TravelMate anything...',
                         hintStyle: GoogleFonts.inter(
                           fontSize: 12,
                           color: Colors.grey,
                         ),
                         filled: true,
-                        fillColor:
-                            const Color(0xFFF5F6F7),
+                        fillColor: const Color(0xFFF5F6F7),
                         contentPadding:
                             const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 13,
                         ),
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(22),
                           borderSide: BorderSide.none,
                         ),
                       ),
                       onSubmitted: (_) => sendMessage(),
                     ),
                   ),
-
                   const SizedBox(width: 9),
-
                   Container(
                     height: 47,
                     width: 47,
                     decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius:
-                          BorderRadius.circular(16),
+                      color: primary,
+                      borderRadius: BorderRadius.circular(16),
                     ),
                     child: IconButton(
                       onPressed: isLoading
